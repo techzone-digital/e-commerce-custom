@@ -12,12 +12,14 @@ import {
 import { Category } from '../types/category.types';
 import { MOCK_CATEGORIES } from '../data/mockCategories';
 import { AddCategoryModal } from './AddCategoryModal';
+import { DeleteConfirmationModal } from '../../../components/common/DeleteConfirmationModal';
 
 export const CategoryManagementPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>(MOCK_CATEGORIES);
   const [searchQuery, setSearchQuery] = useState('');
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
 
   const summary = useMemo(() => {
     const total = categories.length;
@@ -38,6 +40,12 @@ export const CategoryManagementPage: React.FC = () => {
 
   const handleAddCategory = (newCategory: Category) => {
     setCategories((prev) => [newCategory, ...prev]);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!categoryToDelete || categoryToDelete.productCount > 0) return;
+    setCategories((prev) => prev.filter((cat) => cat.id !== categoryToDelete.id));
+    setCategoryToDelete(null);
   };
 
   const formatDate = (isoDate: string) => {
@@ -248,6 +256,7 @@ export const CategoryManagementPage: React.FC = () => {
                         </button>
                         <button
                           type="button"
+                          onClick={() => setCategoryToDelete(category)}
                           aria-label={`Delete ${category.name}`}
                           title="Delete category"
                           className="p-2 rounded-md border border-border text-text-secondary hover:text-red-500 hover:border-red-500/50 transition-colors"
@@ -271,6 +280,23 @@ export const CategoryManagementPage: React.FC = () => {
         onAddCategory={handleAddCategory}
         nextDisplayOrder={categories.length + 1}
         existingCategories={categories}
+      />
+
+      {/* ── Delete Category Confirmation Modal ─────────────────── */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(categoryToDelete)}
+        onClose={() => setCategoryToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Category?"
+        itemName={categoryToDelete?.name ?? ''}
+        isDeleteDisabled={(categoryToDelete?.productCount ?? 0) > 0}
+        warningMessage={
+          categoryToDelete && categoryToDelete.productCount > 0
+            ? `This category contains ${categoryToDelete.productCount} ${
+                categoryToDelete.productCount === 1 ? 'product' : 'products'
+              }. Reassign or remove those products before deleting this category.`
+            : undefined
+        }
       />
     </div>
   );

@@ -15,14 +15,16 @@ import {
   Search,
   Bell,
   Sparkles,
+  FolderTree,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/common';
+import { CategoryManagementPage } from '@/features/categories/components';
 
 export const AdminPlaceholderDashboard: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { admin } = useAppSelector((state) => state.adminAuth);
-  const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'customers' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'categories' | 'products' | 'orders' | 'customers' | 'settings'>('overview');
 
   const handleLogout = () => {
     dispatch(adminLogout());
@@ -31,6 +33,7 @@ export const AdminPlaceholderDashboard: React.FC = () => {
 
   const navItems = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'categories', label: 'Categories', icon: FolderTree },
     { id: 'products', label: 'Products & Inventory', icon: Package },
     { id: 'orders', label: 'Orders & Shipments', icon: ShoppingBag },
     { id: 'customers', label: 'Customers', icon: Users },
@@ -137,7 +140,11 @@ export const AdminPlaceholderDashboard: React.FC = () => {
 
         {/* Dashboard Main View */}
         <main className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
-          {/* Welcome Banner */}
+          {activeTab === 'categories' ? (
+            <CategoryManagementPage />
+          ) : (
+            <>
+              {/* Welcome Banner */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
             <div>
               <h1 className="font-serif text-2xl md:text-3xl text-text-main font-normal">
@@ -215,6 +222,8 @@ export const AdminPlaceholderDashboard: React.FC = () => {
               </div>
             </div>
           </div>
+            </>
+          )}
         </main>
       </div>
     </div>

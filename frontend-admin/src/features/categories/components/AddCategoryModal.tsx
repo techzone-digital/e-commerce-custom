@@ -6,6 +6,7 @@ interface AddCategoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddCategory: (category: Category) => void;
+  onUpdateCategory?: (category: Category) => void;
   nextDisplayOrder: number;
   existingCategories: Category[];
   editingCategory?: Category | null;
@@ -33,6 +34,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   isOpen,
   onClose,
   onAddCategory,
+  onUpdateCategory,
   nextDisplayOrder,
   existingCategories,
   editingCategory = null,
@@ -50,19 +52,29 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setName('');
-      setSlug('');
-      setIsSlugManuallyEdited(false);
-      setDescription('');
-      setImagePreview('');
-      setDisplayOrder(String(nextDisplayOrder));
-      setStatus('active');
+      if (editingCategory) {
+        setName(editingCategory.name);
+        setSlug(editingCategory.slug);
+        setIsSlugManuallyEdited(true);
+        setDescription(editingCategory.description);
+        setImagePreview(editingCategory.image);
+        setDisplayOrder(String(editingCategory.displayOrder));
+        setStatus(editingCategory.status);
+      } else {
+        setName('');
+        setSlug('');
+        setIsSlugManuallyEdited(false);
+        setDescription('');
+        setImagePreview('');
+        setDisplayOrder(String(nextDisplayOrder));
+        setStatus('active');
+      }
       setErrors({});
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     }
-  }, [isOpen, nextDisplayOrder]);
+  }, [isOpen, nextDisplayOrder, editingCategory]);
 
   if (!isOpen) return null;
 
@@ -130,19 +142,32 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     e.preventDefault();
     if (!validate()) return;
 
-    const newCategory: Category = {
-      id: `cat-${Date.now()}`,
-      name: name.trim(),
-      slug: slug.trim(),
-      description: description.trim(),
-      image: imagePreview,
-      productCount: 0,
-      displayOrder: Number(displayOrder),
-      status,
-      createdAt: new Date().toISOString().split('T')[0],
-    };
+    if (editingCategory) {
+      const updatedCategory: Category = {
+        ...editingCategory,
+        name: name.trim(),
+        slug: slug.trim(),
+        description: description.trim(),
+        image: imagePreview,
+        displayOrder: Number(displayOrder),
+        status,
+      };
+      onUpdateCategory?.(updatedCategory);
+    } else {
+      const newCategory: Category = {
+        id: `cat-${Date.now()}`,
+        name: name.trim(),
+        slug: slug.trim(),
+        description: description.trim(),
+        image: imagePreview,
+        productCount: 0,
+        displayOrder: Number(displayOrder),
+        status,
+        createdAt: new Date().toISOString().split('T')[0],
+      };
+      onAddCategory(newCategory);
+    }
 
-    onAddCategory(newCategory);
     onClose();
   };
 
@@ -161,7 +186,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
               id="add-category-title"
               className="font-serif text-xl text-text-main font-normal"
             >
-              Add Category
+              {editingCategory ? 'Edit Category' : 'Add Category'}
             </h2>
             <p className="text-xs text-text-secondary mt-0.5">
               Create a new jewellery category for your catalog.
@@ -375,7 +400,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
               type="submit"
               className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium tracking-wide hover:bg-primary/90 transition-colors"
             >
-              Save Category
+              {editingCategory ? 'Update Category' : 'Add Category'}
             </button>
           </div>
         </form>

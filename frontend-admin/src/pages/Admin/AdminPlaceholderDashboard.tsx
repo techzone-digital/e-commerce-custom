@@ -16,6 +16,8 @@ import {
   Bell,
   Sparkles,
   FolderTree,
+  Menu,
+  X,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/common';
 import { CategoryManagementPage } from '@/features/categories/components';
@@ -25,6 +27,7 @@ export const AdminPlaceholderDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { admin } = useAppSelector((state) => state.adminAuth);
   const [activeTab, setActiveTab] = useState<'overview' | 'categories' | 'products' | 'orders' | 'customers' | 'settings'>('overview');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
     dispatch(adminLogout());
@@ -41,7 +44,7 @@ export const AdminPlaceholderDashboard: React.FC = () => {
   ] as const;
 
   return (
-    <div className="min-h-screen bg-bg text-text-main flex transition-colors duration-200">
+    <div className="h-screen overflow-hidden bg-bg text-text-main flex transition-colors duration-200">
       {/* ── Left Sidebar ────────────────────────────────────────── */}
       <aside className="w-64 bg-surface border-r border-border hidden md:flex md:flex-col justify-between flex-shrink-0">
         <div>
@@ -104,12 +107,107 @@ export const AdminPlaceholderDashboard: React.FC = () => {
         </div>
       </aside>
 
+      {/* ── Mobile Sidebar Drawer & Overlay ───────────────────────── */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            className="fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] bg-surface border-r border-border flex flex-col justify-between shadow-xl transition-transform duration-200"
+            aria-label="Mobile Admin Navigation"
+          >
+            <div className="flex-1 overflow-y-auto">
+              {/* Logo / Brand + Close */}
+              <div className="h-16 border-b border-border px-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="font-serif text-lg tracking-wider text-text-main block leading-tight truncate">
+                      Shivam Crafts
+                    </span>
+                    <span className="text-[10px] uppercase tracking-widest text-primary font-sans block">
+                      Admin Console
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="p-2 rounded-md text-text-secondary hover:text-text-main hover:bg-bg transition-colors flex-shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Navigation Links */}
+              <nav className="p-4 space-y-1.5" aria-label="Admin Mobile Navigation">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-medium transition-colors ${
+                        isActive
+                          ? 'bg-primary/10 text-primary font-semibold'
+                          : 'text-text-secondary hover:text-text-main hover:bg-surface/80'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 flex-shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Sidebar Footer User Info */}
+            <div className="p-4 border-t border-border bg-surface/50 flex-shrink-0">
+              <div className="flex items-center justify-between mb-3">
+                <div className="min-w-0 pr-2">
+                  <p className="text-xs font-medium text-text-main truncate">{admin?.name || 'Administrator'}</p>
+                  <p className="text-[10px] text-text-secondary truncate">{admin?.email}</p>
+                </div>
+                <span className="px-2 py-0.5 rounded text-[10px] font-medium uppercase bg-primary/15 text-primary">
+                  {admin?.role || 'Admin'}
+                </span>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 border border-border rounded text-xs text-text-secondary hover:text-red-500 hover:border-red-500/50 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* ── Main Content Area ────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Navbar */}
-        <header className="h-16 bg-surface/80 backdrop-blur-sm border-b border-border px-6 flex items-center justify-between gap-4 flex-shrink-0">
-          <div className="flex items-center gap-4 flex-1 max-w-md">
-            <div className="relative w-full">
+        <header className="h-16 bg-surface/80 backdrop-blur-sm border-b border-border px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-4 flex-shrink-0">
+          <div className="flex items-center gap-3 flex-1 max-w-md min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="md:hidden p-2 rounded-md border border-border text-text-secondary hover:text-text-main hover:bg-surface transition-colors flex-shrink-0"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="relative w-full min-w-0">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
               <input
                 type="text"
@@ -139,7 +237,7 @@ export const AdminPlaceholderDashboard: React.FC = () => {
         </header>
 
         {/* Dashboard Main View */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-6 md:p-8 space-y-6">
           {activeTab === 'categories' ? (
             <CategoryManagementPage />
           ) : (

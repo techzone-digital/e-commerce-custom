@@ -19,6 +19,7 @@ export const CategoryManagementPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
 
   const summary = useMemo(() => {
@@ -40,6 +41,12 @@ export const CategoryManagementPage: React.FC = () => {
 
   const handleAddCategory = (newCategory: Category) => {
     setCategories((prev) => [newCategory, ...prev]);
+  };
+
+  const handleUpdateCategory = (updatedCategory: Category) => {
+    setCategories((prev) =>
+      prev.map((cat) => (cat.id === updatedCategory.id ? updatedCategory : cat))
+    );
   };
 
   const handleConfirmDelete = () => {
@@ -182,8 +189,93 @@ export const CategoryManagementPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* ── Mobile Card View (< md) ──────────────────────────── */}
+            <div className="md:hidden divide-y divide-border">
+              {filteredCategories.map((category) => (
+                <div key={category.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-12 h-12 rounded-md overflow-hidden border border-border bg-bg flex items-center justify-center flex-shrink-0">
+                        {brokenImageIds.has(category.id) ? (
+                          <ImageOff className="w-4 h-4 text-text-secondary/50" />
+                        ) : (
+                          <img
+                            src={category.image}
+                            alt={category.name}
+                            onError={() => handleImageError(category.id)}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-medium text-sm text-text-main truncate">
+                          {category.name}
+                        </h3>
+                        <span
+                          className={`mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium capitalize ${
+                            category.status === 'active'
+                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                              : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          {category.status}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {category.description && (
+                    <p className="text-xs text-text-secondary line-clamp-2 leading-relaxed">
+                      {category.description}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center gap-4 text-xs text-text-secondary">
+                      <span>
+                        Products:{' '}
+                        <span className="font-medium text-text-main">
+                          {category.productCount}
+                        </span>
+                      </span>
+                      <span>
+                        Order:{' '}
+                        <span className="font-medium text-text-main">
+                          {category.displayOrder}
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingCategory(category)}
+                        aria-label={`Edit ${category.name}`}
+                        title="Edit category"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-border text-text-secondary hover:text-primary hover:border-primary/50 transition-colors"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCategoryToDelete(category)}
+                        aria-label={`Delete ${category.name}`}
+                        title="Delete category"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-border text-text-secondary hover:text-red-500 hover:border-red-500/50 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* ── Desktop Table View (>= md) ───────────────────────── */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border bg-bg/60 text-[11px] uppercase tracking-wider text-text-secondary">
                   <th className="py-3.5 px-4 font-medium">Category</th>
@@ -248,6 +340,7 @@ export const CategoryManagementPage: React.FC = () => {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => setEditingCategory(category)}
                           aria-label={`Edit ${category.name}`}
                           title="Edit category"
                           className="p-2 rounded-md border border-border text-text-secondary hover:text-primary hover:border-primary/50 transition-colors"
@@ -269,17 +362,23 @@ export const CategoryManagementPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
-      {/* ── Add Category Modal ─────────────────────────────────── */}
+      {/* ── Add / Edit Category Modal ──────────────────────────── */}
       <AddCategoryModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
+        isOpen={isAddModalOpen || Boolean(editingCategory)}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setEditingCategory(null);
+        }}
         onAddCategory={handleAddCategory}
+        onUpdateCategory={handleUpdateCategory}
         nextDisplayOrder={categories.length + 1}
         existingCategories={categories}
+        editingCategory={editingCategory}
       />
 
       {/* ── Delete Category Confirmation Modal ─────────────────── */}

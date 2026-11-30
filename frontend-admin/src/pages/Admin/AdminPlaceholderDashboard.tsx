@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/common';
 import { CategoryManagementPage } from '@/features/categories/components';
+import { ProductManagementPage } from '@/features/products/components/ProductManagementPage';
 
 export const AdminPlaceholderDashboard: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -37,7 +38,7 @@ export const AdminPlaceholderDashboard: React.FC = () => {
   const navItems = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'categories', label: 'Categories', icon: FolderTree },
-    { id: 'products', label: 'Products & Inventory', icon: Package },
+    { id: 'products', label: 'Products', icon: Package },
     { id: 'orders', label: 'Orders & Shipments', icon: ShoppingBag },
     { id: 'customers', label: 'Customers', icon: Users },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -240,6 +241,8 @@ export const AdminPlaceholderDashboard: React.FC = () => {
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-6 md:p-8 space-y-6">
           {activeTab === 'categories' ? (
             <CategoryManagementPage />
+          ) : activeTab === 'products' ? (
+            <ProductManagementPage />
           ) : (
             <>
               {/* Welcome Banner */}

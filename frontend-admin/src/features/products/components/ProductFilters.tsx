@@ -26,7 +26,6 @@ interface ProductFiltersProps {
 const ALL_MATERIALS: ProductMaterial[] = ['Gold', 'Silver', 'Spadika'];
 const ALL_AVAILABILITIES: ProductAvailability[] = [
   'Ready to Ship',
-  'Made to Order',
   'Customisable',
 ];
 

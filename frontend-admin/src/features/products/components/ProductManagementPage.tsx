@@ -1,0 +1,588 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Plus,
+  Package,
+  CheckCircle2,
+  XCircle,
+  FileEdit,
+  Pencil,
+  Trash2,
+  ImageOff,
+  Search,
+  X,
+} from 'lucide-react';
+import {
+  Product,
+  ProductAvailability,
+  ProductCategory,
+  ProductStatus,
+} from '../types/product.types';
+import { CATEGORIES_LIST, MOCK_PRODUCTS } from '../data/mockProducts';
+import { AvailabilityBadge } from './AvailabilityBadge';
+
+const ITEMS_PER_PAGE = 5;
+
+export const ProductManagementPage: React.FC = () => {
+  const [products] = useState<Product[]>(MOCK_PRODUCTS);
+  const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<
+    'All' | Exclude<ProductCategory, 'All Jewellery'>
+  >('All');
+  const [selectedFulfilment, setSelectedFulfilment] = useState<
+    'All' | ProductAvailability
+  >('All');
+  const [selectedStatus, setSelectedStatus] = useState<'All' | ProductStatus>(
+    'All'
+  );
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const categoryOptions = useMemo(
+    () =>
+      CATEGORIES_LIST.filter(
+        (cat): cat is Exclude<ProductCategory, 'All Jewellery'> =>
+          cat !== 'All Jewellery'
+      ),
+    []
+  );
+
+  const summary = useMemo(() => {
+    const total = products.length;
+    const active = products.filter((p) => p.status === 'Active').length;
+    const inactive = products.filter((p) => p.status === 'Inactive').length;
+    const draft = products.filter((p) => p.status === 'Draft').length;
+    return { total, active, inactive, draft };
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return products.filter((product) => {
+      const matchesSearch =
+        !query ||
+        product.name.toLowerCase().includes(query) ||
+        product.sku.toLowerCase().includes(query);
+
+      const matchesCategory =
+        selectedCategory === 'All' || product.category === selectedCategory;
+
+      const matchesFulfilment =
+        selectedFulfilment === 'All' ||
+        product.availability === selectedFulfilment;
+
+      const matchesStatus =
+        selectedStatus === 'All' || product.status === selectedStatus;
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesFulfilment &&
+        matchesStatus
+      );
+    });
+  }, [
+    products,
+    searchQuery,
+    selectedCategory,
+    selectedFulfilment,
+    selectedStatus,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory, selectedFulfilment, selectedStatus]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredProducts, currentPage]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    selectedCategory !== 'All' ||
+    selectedFulfilment !== 'All' ||
+    selectedStatus !== 'All';
+
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('All');
+    setSelectedFulfilment('All');
+    setSelectedStatus('All');
+  };
+
+  const handleImageError = (id: string) => {
+    setBrokenImageIds((prev) => new Set(prev).add(id));
+  };
+
+  const formatPrice = (price: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(price);
+
+  const renderStatusBadge = (status: ProductStatus) => {
+    if (status === 'Active') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          Active
+        </span>
+      );
+    }
+    if (status === 'Inactive') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border border-zinc-500/20">
+          <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
+          Inactive
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+        Draft
+      </span>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* ── Page Header ────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+        <div>
+          <h1 className="font-serif text-2xl md:text-3xl text-text-main font-normal">
+            Products
+          </h1>
+          <p className="text-xs text-text-secondary mt-1">
+            Manage your handcrafted jewellery catalog and fulfilment settings.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-primary text-surface text-xs font-medium tracking-wide hover:bg-primary/90 transition-colors self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Product</span>
+        </button>
+      </div>
+
+      {/* ── Summary Cards ──────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="bg-surface border border-border rounded-lg p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-text-secondary mb-3">
+            <span className="text-xs font-medium uppercase tracking-wider">
+              Total Products
+            </span>
+            <Package className="w-4 h-4 text-primary" />
+          </div>
+          <div className="font-serif text-2xl text-text-main font-semibold">
+            {summary.total}
+          </div>
+          <p className="text-[11px] text-text-secondary mt-2">
+            All catalog items
+          </p>
+        </div>
+
+        <div className="bg-surface border border-border rounded-lg p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-text-secondary mb-3">
+            <span className="text-xs font-medium uppercase tracking-wider">
+              Active Products
+            </span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+          </div>
+          <div className="font-serif text-2xl text-text-main font-semibold">
+            {summary.active}
+          </div>
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-2">
+            Visible in store
+          </p>
+        </div>
+
+        <div className="bg-surface border border-border rounded-lg p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-text-secondary mb-3">
+            <span className="text-xs font-medium uppercase tracking-wider">
+              Inactive Products
+            </span>
+            <XCircle className="w-4 h-4 text-zinc-500" />
+          </div>
+          <div className="font-serif text-2xl text-text-main font-semibold">
+            {summary.inactive}
+          </div>
+          <p className="text-[11px] text-text-secondary mt-2">
+            Hidden from store
+          </p>
+        </div>
+
+        <div className="bg-surface border border-border rounded-lg p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-text-secondary mb-3">
+            <span className="text-xs font-medium uppercase tracking-wider">
+              Draft Products
+            </span>
+            <FileEdit className="w-4 h-4 text-amber-500" />
+          </div>
+          <div className="font-serif text-2xl text-text-main font-semibold">
+            {summary.draft}
+          </div>
+          <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-2">
+            Pending publish
+          </p>
+        </div>
+      </div>
+
+      {/* ── Search & Filters ───────────────────────────────────── */}
+      <div className="bg-surface border border-border rounded-lg p-4">
+        <div className="flex flex-col lg:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by product name or SKU..."
+              aria-label="Search products by name or SKU"
+              className="w-full pl-9 pr-9 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-text-secondary hover:text-text-main transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:w-auto">
+            <select
+              value={selectedCategory}
+              onChange={(e) =>
+                setSelectedCategory(
+                  e.target.value as 'All' | Exclude<ProductCategory, 'All Jewellery'>
+                )
+              }
+              aria-label="Filter by category"
+              className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+            >
+              <option value="All">All Categories</option>
+              {categoryOptions.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedFulfilment}
+              onChange={(e) =>
+                setSelectedFulfilment(
+                  e.target.value as 'All' | ProductAvailability
+                )
+              }
+              aria-label="Filter by fulfilment type"
+              className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+            >
+              <option value="All">All Fulfilment Types</option>
+              <option value="Ready to Ship">Ready to Ship</option>
+              <option value="Customisable">Customisable</option>
+            </select>
+
+            <select
+              value={selectedStatus}
+              onChange={(e) =>
+                setSelectedStatus(e.target.value as 'All' | ProductStatus)
+              }
+              aria-label="Filter by visibility status"
+              className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+            >
+              <option value="All">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Draft">Draft</option>
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-border text-xs text-text-secondary hover:text-text-main hover:bg-bg transition-colors whitespace-nowrap"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Clear Filters</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ── Products Table & Cards Container ───────────────────── */}
+      <div className="bg-surface border border-border rounded-lg overflow-hidden">
+        {/* ── Desktop Table ──────────────────────────────────────── */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border bg-bg/50 text-[11px] uppercase tracking-wider text-text-secondary">
+                <th className="py-3.5 px-4 font-semibold">Product</th>
+                <th className="py-3.5 px-4 font-semibold">SKU</th>
+                <th className="py-3.5 px-4 font-semibold">Category</th>
+                <th className="py-3.5 px-4 font-semibold">Price</th>
+                <th className="py-3.5 px-4 font-semibold">Fulfilment</th>
+                <th className="py-3.5 px-4 font-semibold">Stock</th>
+                <th className="py-3.5 px-4 font-semibold">Status</th>
+                <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border text-xs">
+              {filteredProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 px-4 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Package className="w-8 h-8 text-text-secondary/50" />
+                      <p className="text-sm font-medium text-text-main">
+                        No products match your filters
+                      </p>
+                      <p className="text-xs text-text-secondary">
+                        Try adjusting your search or filter criteria.
+                      </p>
+                      {hasActiveFilters && (
+                        <button
+                          type="button"
+                          onClick={handleClearFilters}
+                          className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border border-border text-xs text-text-main hover:bg-bg transition-colors"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>Clear Filters</span>
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                paginatedProducts.map((product) => {
+                const isBroken = brokenImageIds.has(product.id);
+                return (
+                  <tr
+                    key={product.id}
+                    className="hover:bg-bg/40 transition-colors"
+                  >
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-md overflow-hidden border border-border bg-bg flex-shrink-0 flex items-center justify-center">
+                          {isBroken ? (
+                            <ImageOff className="w-4 h-4 text-text-secondary" />
+                          ) : (
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                              onError={() => handleImageError(product.id)}
+                              className="w-full h-full object-cover"
+                            />
+                          )}
+                        </div>
+                        <span className="font-medium text-text-main line-clamp-2 max-w-[220px]">
+                          {product.name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-[11px] text-text-secondary whitespace-nowrap">
+                      {product.sku}
+                    </td>
+                    <td className="py-3.5 px-4 text-text-secondary whitespace-nowrap">
+                      {product.category}
+                    </td>
+                    <td className="py-3.5 px-4 font-medium text-text-main whitespace-nowrap">
+                      {formatPrice(product.price)}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <AvailabilityBadge availability={product.availability} size="sm" />
+                    </td>
+                    <td className="py-3.5 px-4 text-text-secondary whitespace-nowrap">
+                      {product.stockQuantity === null ? '—' : product.stockQuantity}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      {renderStatusBadge(product.status)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label={`Edit ${product.name}`}
+                          className="p-1.5 rounded-md border border-border text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${product.name}`}
+                          className="p-1.5 rounded-md border border-border text-text-secondary hover:text-red-500 hover:border-red-500/40 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* ── Mobile Cards ───────────────────────────────────────── */}
+        <div className="md:hidden divide-y divide-border">
+          {filteredProducts.length === 0 ? (
+            <div className="p-8 text-center">
+            <div className="flex flex-col items-center justify-center gap-2">
+              <Package className="w-8 h-8 text-text-secondary/50" />
+              <p className="text-sm font-medium text-text-main">
+                No products match your filters
+              </p>
+              <p className="text-xs text-text-secondary">
+                Try adjusting your search or filter criteria.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border border-border text-xs text-text-main hover:bg-bg transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Clear Filters</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          paginatedProducts.map((product) => {
+          const isBroken = brokenImageIds.has(product.id);
+          return (
+            <div
+              key={product.id}
+              className="bg-surface border border-border rounded-lg p-4 space-y-3"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-12 h-12 rounded-md overflow-hidden border border-border bg-bg flex-shrink-0 flex items-center justify-center">
+                  {isBroken ? (
+                    <ImageOff className="w-4 h-4 text-text-secondary" />
+                  ) : (
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      onError={() => handleImageError(product.id)}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-xs font-medium text-text-main line-clamp-2">
+                    {product.name}
+                  </h3>
+                  <p className="font-mono text-[11px] text-text-secondary mt-0.5">
+                    {product.sku}
+                  </p>
+                </div>
+                <div className="flex-shrink-0">
+                  {renderStatusBadge(product.status)}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs">
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-text-secondary block">
+                    Category
+                  </span>
+                  <span className="text-text-main">{product.category}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-text-secondary block">
+                    Price
+                  </span>
+                  <span className="font-medium text-text-main">
+                    {formatPrice(product.price)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-text-secondary block">
+                    Stock
+                  </span>
+                  <span className="text-text-main">
+                    {product.stockQuantity === null ? '—' : product.stockQuantity}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-text-secondary block mb-1">
+                    Fulfilment
+                  </span>
+                  <AvailabilityBadge availability={product.availability} size="sm" />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs text-text-secondary hover:text-red-500 hover:border-red-500/40 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+              </div>
+            </div>
+          );
+        })
+        )}
+        </div>
+
+        {/* ── Pagination ─────────────────────────────────────────── */}
+        {filteredProducts.length > 0 && (
+          <div className="border-t border-border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-bg/40">
+            <p className="text-xs text-text-secondary">
+              Page <span className="font-medium text-text-main">{currentPage}</span> of{' '}
+              <span className="font-medium text-text-main">{totalPages}</span> &middot;{' '}
+              <span className="font-medium text-text-main">{filteredProducts.length}</span>{' '}
+              {filteredProducts.length === 1 ? 'product' : 'products'}
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+                className="min-h-[40px] px-3.5 py-2 rounded-md border border-border text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-border disabled:hover:text-text-main"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                disabled={currentPage === totalPages}
+                className="min-h-[40px] px-3.5 py-2 rounded-md border border-border text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-border disabled:hover:text-text-main"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ProductManagementPage;
+

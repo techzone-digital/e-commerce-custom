@@ -13,12 +13,15 @@ export const MOCK_PRODUCTS: Product[] = [
   // ── 1. Spadika Malai ──────────────────────────────────────────────
   {
     id: 'prod-sm-1',
+    sku: 'SC-SM-SP-001',
     name: 'Sacred 108 Beads Natural Spadika Mala',
     category: 'Spadika Malai',
     material: 'Spadika',
     price: 3450,
     image: 'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: true,
     isNew: false,
     description: 'Authentic 108-bead clear natural sphatik quartz mala, hand-knotted with pure silk thread for meditation and inner tranquility.',
@@ -31,12 +34,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-sm-2',
+    sku: 'SC-SM-SP-002',
     name: 'Silver Capped Spadika Crystal Pendant Mala',
     category: 'Spadika Malai',
     material: 'Spadika',
     price: 5200,
     image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&q=80&auto=format&fit=crop',
-    availability: 'Made to Order',
+    availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: false,
     isNew: true,
     description: 'Pristine diamond-cut quartz beads enclosed within hand-etched 925 sterling silver caps and a sacred silver pendant.',
@@ -49,12 +55,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-sm-3',
+    sku: 'SC-SM-SP-003',
     name: 'Custom Guru Bead Spadika Japa Mala',
     category: 'Spadika Malai',
     material: 'Spadika',
     price: 6800,
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: true,
     isNew: true,
     description: 'Customisable premium grade Sphatik crystal mala crafted with your choice of silver guru bead, gold tassel, or custom bead diameter.',
@@ -69,12 +78,15 @@ export const MOCK_PRODUCTS: Product[] = [
   // ── 2. Silver Jewellery ───────────────────────────────────────────
   {
     id: 'prod-sj-1',
+    sku: 'SC-SJ-SL-001',
     name: 'Handcrafted Oxidised Silver Tribal Jhumkas',
     category: 'Silver Jewellery',
     material: 'Silver',
     price: 2850,
     image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: true,
     isNew: false,
     description: 'Timeless floral chandelier jhumkas in antique oxidised sterling silver with delicate hanging micro-ghungroos.',
@@ -86,12 +98,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-sj-2',
+    sku: 'SC-SJ-SL-002',
     name: 'Artisan Filigree Silver Hasli Choker',
     category: 'Silver Jewellery',
     material: 'Silver',
     price: 8400,
     image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&q=80&auto=format&fit=crop',
-    availability: 'Made to Order',
+    availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: false,
     isNew: true,
     description: 'Statement rigid collar necklace meticulously formed using ancient silver wire filigree and regal temple flower motifs.',
@@ -103,12 +118,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-sj-3',
+    sku: 'SC-SJ-SL-003',
     name: 'Custom Engraved Silver Cuff Bracelet',
     category: 'Silver Jewellery',
     material: 'Silver',
     price: 4600,
     image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: false,
     isNew: false,
     description: 'Solid hallmarked silver cuff custom inscribed with personalized Sanskrit verses, initials, or bespoke geometric patterns.',
@@ -122,12 +140,15 @@ export const MOCK_PRODUCTS: Product[] = [
   // ── 3. Gold Rings ─────────────────────────────────────────────────
   {
     id: 'prod-gr-1',
+    sku: 'SC-GR-GD-001',
     name: 'Antique Temple Lakshmi Heritage Gold Ring',
     category: 'Gold Rings',
     material: 'Gold',
     price: 38500,
     image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: true,
     isNew: true,
     description: 'Magnificent 22K yellow gold ring with sculpted Goddess Lakshmi embossing flanked by regal peacock carvings.',
@@ -139,12 +160,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-gr-2',
+    sku: 'SC-GR-GD-002',
     name: 'Hammered Crown Gold Signet Ring',
     category: 'Gold Rings',
     material: 'Gold',
     price: 29800,
     image: 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=800&q=80&auto=format&fit=crop',
-    availability: 'Made to Order',
+    availability: 'Customisable',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: false,
     isNew: false,
     description: 'Contemporary satin-finished gold signet ring featuring hand-hammered textural facets and a minimalist beveled crown.',
@@ -156,12 +180,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-gr-3',
+    sku: 'SC-GR-GD-003',
     name: 'Bespoke Gemstone Solitaire Gold Ring',
     category: 'Gold Rings',
     material: 'Gold',
     price: 49500,
     image: 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: true,
     isNew: false,
     description: 'Bespoke customisable gold band crafted to showcase your choice of ruby, emerald, uncut diamond polki, or navaratna gems.',
@@ -176,12 +203,15 @@ export const MOCK_PRODUCTS: Product[] = [
   // ── 4. Gold Chains ────────────────────────────────────────────────
   {
     id: 'prod-gc-1',
+    sku: 'SC-GC-GD-001',
     name: 'Classic Handcrafted Byzantine Gold Chain',
     category: 'Gold Chains',
     material: 'Gold',
     price: 74500,
     image: 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=1200&q=80',
     availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: true,
     isNew: false,
     description: 'Traditional heavy hand-woven Byzantine chain crafted in glowing 22K yellow gold with an authentic S-hook clasp.',
@@ -193,12 +223,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-gc-2',
+    sku: 'SC-GC-GD-002',
     name: 'Heritage Hollow Rope Chain with Carved Bead Endcaps',
     category: 'Gold Chains',
     material: 'Gold',
     price: 58000,
     image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&q=80&auto=format&fit=crop',
-    availability: 'Made to Order',
+    availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: false,
     isNew: true,
     description: 'Voluminous yet comfortable rope twist chain hand-assembled and polished to a mirror radiance.',
@@ -210,12 +243,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-gc-3',
+    sku: 'SC-GC-GD-003',
     name: 'Custom Length Layered Cable Gold Chain',
     category: 'Gold Chains',
     material: 'Gold',
     price: 64000,
     image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: false,
     isNew: false,
     description: 'Interlocking oval cable link chain customisable in gauge, dual-tone finishes (yellow/rose gold), and individual length specifications.',
@@ -229,12 +265,15 @@ export const MOCK_PRODUCTS: Product[] = [
   // ── 5. Bangles ────────────────────────────────────────────────────
   {
     id: 'prod-bg-1',
+    sku: 'SC-BG-GD-001',
     name: 'Carved Floral Antique Temple Kada',
     category: 'Bangles',
     material: 'Gold',
     price: 88500,
     image: 'https://images.unsplash.com/photo-1590179068383-b9c69aacebd3?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: true,
     isNew: false,
     description: 'Monumental royal kada with screw-pin closure, featuring intricate nakshi hand-embossing and regal floral borders.',
@@ -246,12 +285,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-bg-2',
+    sku: 'SC-BG-SL-001',
     name: 'Sterling Silver Twisted Rope Bangle Set (Pair)',
     category: 'Bangles',
     material: 'Silver',
     price: 7200,
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: false,
     isNew: true,
     description: 'Set of two solid silver torque bangles intertwining smooth and diamond-faceted rope twists with antique patina.',
@@ -263,12 +305,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-bg-3',
+    sku: 'SC-BG-GD-002',
     name: 'Custom Royal Meenakari Enamelled Gold Bangle',
     category: 'Bangles',
     material: 'Gold',
     price: 104000,
     image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: true,
     isNew: true,
     description: 'Bespoke hand-enamelled Meenakari gold bangle with traditional Jaipuri lotus motifs and custom gemstone accents.',
@@ -281,12 +326,15 @@ export const MOCK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-bg-4',
+    sku: 'SC-BG-GD-003',
     name: 'Bespoke Traditional Gold Choodi Set of 4',
     category: 'Bangles',
     material: 'Gold',
     price: 142000,
     image: 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=1200&q=80',
-    availability: 'Made to Order',
+    availability: 'Customisable',
+    status: 'Active', // demo-only value
+    stockQuantity: null,
     isFeatured: false,
     isNew: false,
     description: 'Harmonious stack of 4 delicate gold daily-wear bangles with faceted diamond laser cuts capturing ambient light beautifully.',

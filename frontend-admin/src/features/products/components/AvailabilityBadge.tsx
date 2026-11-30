@@ -27,15 +27,12 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
   const styleMap: Record<ProductAvailability, string> = {
     'Ready to Ship':
       'bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-500/40',
-    'Made to Order':
-      'bg-amber-950/80 text-amber-200 border border-amber-500/30 dark:bg-amber-950/90 dark:text-amber-200 dark:border-amber-500/40',
     'Customisable':
       'bg-[#2c2217]/90 text-[#e6c98c] border border-primary/40 dark:bg-[#1a1712]/95 dark:text-[#f0d499] dark:border-primary/50',
   };
 
   const dotColor: Record<ProductAvailability, string> = {
     'Ready to Ship': 'bg-emerald-400',
-    'Made to Order': 'bg-amber-400',
     'Customisable': 'bg-primary',
   };
 

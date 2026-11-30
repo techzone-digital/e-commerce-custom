@@ -8,7 +8,9 @@ export type ProductCategory =
 
 export type ProductMaterial = 'Gold' | 'Silver' | 'Spadika';
 
-export type ProductAvailability = 'Ready to Ship' | 'Made to Order' | 'Customisable';
+export type ProductAvailability = 'Ready to Ship' | 'Customisable';
+
+export type ProductStatus = 'Active' | 'Inactive' | 'Draft';
 
 export type SortOption =
   | 'featured'
@@ -18,6 +20,7 @@ export type SortOption =
 
 export interface Product {
   id: string;
+  sku: string;
   name: string;
   category: Exclude<ProductCategory, 'All Jewellery'>;
   material: ProductMaterial;
@@ -25,6 +28,8 @@ export interface Product {
   image: string;
   secondaryImage?: string;
   availability: ProductAvailability;
+  status: ProductStatus;
+  stockQuantity: number | null;
   isNew?: boolean;
   isFeatured?: boolean;
   rating?: number;

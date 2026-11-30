@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, CheckCircle, ShieldCheck, Sparkles } from 'lucide-react';
+import { X, CheckCircle, ShieldCheck } from 'lucide-react';
 import { Product } from '../types/product.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
 
@@ -127,12 +127,6 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
                 <>
                   <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
                   <span>Available in ready stock. Dispatched promptly.</span>
-                </>
-              )}
-              {product.availability === 'Made to Order' && (
-                <>
-                  <Sparkles className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                  <span>Manufactured specifically upon placement of order.</span>
                 </>
               )}
               {product.availability === 'Customisable' && (

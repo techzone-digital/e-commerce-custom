@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Plus,
   Search,
@@ -8,15 +8,19 @@ import {
   CheckCircle2,
   XCircle,
   ImageOff,
+  X,
 } from 'lucide-react';
 import { Category } from '../types/category.types';
 import { MOCK_CATEGORIES } from '../data/mockCategories';
 import { AddCategoryModal } from './AddCategoryModal';
 import { DeleteConfirmationModal } from '../../../components/common/DeleteConfirmationModal';
 
+const ITEMS_PER_PAGE = 5;
+
 export const CategoryManagementPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>(MOCK_CATEGORIES);
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -34,6 +38,23 @@ export const CategoryManagementPage: React.FC = () => {
     if (!query) return categories;
     return categories.filter((cat) => cat.name.toLowerCase().includes(query));
   }, [categories, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCategories.length / ITEMS_PER_PAGE));
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedCategories = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredCategories.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredCategories, currentPage]);
 
   const handleImageError = (id: string) => {
     setBrokenImageIds((prev) => new Set(prev).add(id));
@@ -139,7 +160,18 @@ export const CategoryManagementPage: React.FC = () => {
       {/* ── Search Bar ─────────────────────────────────────────── */}
       <div className="bg-surface border border-border rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="relative w-full sm:max-w-sm">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-text-secondary hover:text-text-main transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          ) : (
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
+          )}
           <input
             type="text"
             value={searchQuery}
@@ -192,7 +224,7 @@ export const CategoryManagementPage: React.FC = () => {
           <>
             {/* ── Mobile Card View (< md) ──────────────────────────── */}
             <div className="md:hidden divide-y divide-border">
-              {filteredCategories.map((category) => (
+              {paginatedCategories.map((category) => (
                 <div key={category.id} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -288,7 +320,7 @@ export const CategoryManagementPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-xs">
-                {filteredCategories.map((category) => (
+                {paginatedCategories.map((category) => (
                   <tr
                     key={category.id}
                     className="hover:bg-bg/40 transition-colors"
@@ -362,6 +394,34 @@ export const CategoryManagementPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
+            </div>
+
+            {/* ── Pagination Controls ──────────────────────────────── */}
+            <div className="border-t border-border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-bg/40">
+              <p className="text-xs text-text-secondary">
+                Page <span className="font-medium text-text-main">{currentPage}</span> of{' '}
+                <span className="font-medium text-text-main">{totalPages}</span> &middot;{' '}
+                <span className="font-medium text-text-main">{filteredCategories.length}</span>{' '}
+                {filteredCategories.length === 1 ? 'category' : 'categories'}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className="min-h-[40px] px-3.5 py-2 rounded-md border border-border text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-border disabled:hover:text-text-main"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  className="min-h-[40px] px-3.5 py-2 rounded-md border border-border text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-border disabled:hover:text-text-main"
+                >
+                  Next
+                </button>
+              </div>
             </div>
           </>
         )}

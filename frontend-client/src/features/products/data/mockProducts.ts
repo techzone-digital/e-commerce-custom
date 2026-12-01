@@ -2,11 +2,13 @@ import { Product, ProductCategory } from '../types/product.types';
 
 export const CATEGORIES_LIST: ProductCategory[] = [
   'All Jewellery',
-  'Spadika Malai',
-  'Silver Jewellery',
-  'Gold Rings',
-  'Gold Chains',
+  'Rings',
+  'Chains',
   'Bangles',
+  'Malas',
+  'Earrings',
+  'Necklaces',
+  'Bracelets',
 ];
 
 export const MOCK_PRODUCTS: Product[] = [
@@ -14,7 +16,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-sm-1',
     name: 'Sacred 108 Beads Natural Spadika Mala',
-    category: 'Spadika Malai',
+    categoryId: 'cat-malas',
+    categoryName: 'Malas',
     material: 'Spadika',
     price: 3450,
     image: 'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=800&q=80&auto=format&fit=crop',
@@ -32,7 +35,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-sm-2',
     name: 'Silver Capped Spadika Crystal Pendant Mala',
-    category: 'Spadika Malai',
+    categoryId: 'cat-malas',
+    categoryName: 'Malas',
     material: 'Spadika',
     price: 5200,
     image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&q=80&auto=format&fit=crop',
@@ -50,7 +54,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-sm-3',
     name: 'Custom Guru Bead Spadika Japa Mala',
-    category: 'Spadika Malai',
+    categoryId: 'cat-malas',
+    categoryName: 'Malas',
     material: 'Spadika',
     price: 6800,
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&q=80&auto=format&fit=crop',
@@ -70,7 +75,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-sj-1',
     name: 'Handcrafted Oxidised Silver Tribal Jhumkas',
-    category: 'Silver Jewellery',
+    categoryId: 'cat-earrings',
+    categoryName: 'Earrings',
     material: 'Silver',
     price: 2850,
     image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=800&q=80&auto=format&fit=crop',
@@ -87,7 +93,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-sj-2',
     name: 'Artisan Filigree Silver Hasli Choker',
-    category: 'Silver Jewellery',
+    categoryId: 'cat-necklaces',
+    categoryName: 'Necklaces',
     material: 'Silver',
     price: 8400,
     image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&q=80&auto=format&fit=crop',
@@ -104,7 +111,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-sj-3',
     name: 'Custom Engraved Silver Cuff Bracelet',
-    category: 'Silver Jewellery',
+    categoryId: 'cat-bracelets',
+    categoryName: 'Bracelets',
     material: 'Silver',
     price: 4600,
     image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=800&q=80&auto=format&fit=crop',
@@ -123,7 +131,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-gr-1',
     name: 'Antique Temple Lakshmi Heritage Gold Ring',
-    category: 'Gold Rings',
+    categoryId: 'cat-rings',
+    categoryName: 'Rings',
     material: 'Gold',
     price: 38500,
     image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&q=80&auto=format&fit=crop',
@@ -140,7 +149,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-gr-2',
     name: 'Hammered Crown Gold Signet Ring',
-    category: 'Gold Rings',
+    categoryId: 'cat-rings',
+    categoryName: 'Rings',
     material: 'Gold',
     price: 29800,
     image: 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=800&q=80&auto=format&fit=crop',
@@ -157,7 +167,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-gr-3',
     name: 'Bespoke Gemstone Solitaire Gold Ring',
-    category: 'Gold Rings',
+    categoryId: 'cat-rings',
+    categoryName: 'Rings',
     material: 'Gold',
     price: 49500,
     image: 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?w=800&q=80&auto=format&fit=crop',
@@ -177,7 +188,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-gc-1',
     name: 'Classic Handcrafted Byzantine Gold Chain',
-    category: 'Gold Chains',
+    categoryId: 'cat-chains',
+    categoryName: 'Chains',
     material: 'Gold',
     price: 74500,
     image: 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=1200&q=80',
@@ -194,7 +206,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-gc-2',
     name: 'Heritage Hollow Rope Chain with Carved Bead Endcaps',
-    category: 'Gold Chains',
+    categoryId: 'cat-chains',
+    categoryName: 'Chains',
     material: 'Gold',
     price: 58000,
     image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&q=80&auto=format&fit=crop',
@@ -211,7 +224,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-gc-3',
     name: 'Custom Length Layered Cable Gold Chain',
-    category: 'Gold Chains',
+    categoryId: 'cat-chains',
+    categoryName: 'Chains',
     material: 'Gold',
     price: 64000,
     image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&q=80&auto=format&fit=crop',
@@ -230,7 +244,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-bg-1',
     name: 'Carved Floral Antique Temple Kada',
-    category: 'Bangles',
+    categoryId: 'cat-bangles',
+    categoryName: 'Bangles',
     material: 'Gold',
     price: 88500,
     image: 'https://images.unsplash.com/photo-1590179068383-b9c69aacebd3?w=800&q=80&auto=format&fit=crop',
@@ -247,7 +262,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-bg-2',
     name: 'Sterling Silver Twisted Rope Bangle Set (Pair)',
-    category: 'Bangles',
+    categoryId: 'cat-bangles',
+    categoryName: 'Bangles',
     material: 'Silver',
     price: 7200,
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&q=80&auto=format&fit=crop',
@@ -264,7 +280,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-bg-3',
     name: 'Custom Royal Meenakari Enamelled Gold Bangle',
-    category: 'Bangles',
+    categoryId: 'cat-bangles',
+    categoryName: 'Bangles',
     material: 'Gold',
     price: 104000,
     image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=800&q=80&auto=format&fit=crop',
@@ -282,7 +299,8 @@ export const MOCK_PRODUCTS: Product[] = [
   {
     id: 'prod-bg-4',
     name: 'Bespoke Traditional Gold Choodi Set of 4',
-    category: 'Bangles',
+    categoryId: 'cat-bangles',
+    categoryName: 'Bangles',
     material: 'Gold',
     price: 142000,
     image: 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=1200&q=80',

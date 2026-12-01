@@ -7,7 +7,8 @@ const SAMPLE_PRODUCTS = [
   {
     id: 'p1',
     name: 'Antique Temple Ring',
-    category: 'Gold Rings',
+    categoryId: 'cat-rings',
+    categoryName: 'Rings',
     price: '₹ — Sample Price',
     image:
       'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=600&q=80&auto=format&fit=crop',
@@ -16,7 +17,8 @@ const SAMPLE_PRODUCTS = [
   {
     id: 'p2',
     name: 'Spadika Crystal Mala',
-    category: 'Spadika Malai',
+    categoryId: 'cat-malas',
+    categoryName: 'Malas',
     price: '₹ — Sample Price',
     image:
       'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=600&q=80&auto=format&fit=crop',
@@ -25,7 +27,8 @@ const SAMPLE_PRODUCTS = [
   {
     id: 'p3',
     name: 'Sterling Silver Bangle Set',
-    category: 'Bangles',
+    categoryId: 'cat-bangles',
+    categoryName: 'Bangles',
     price: '₹ — Sample Price',
     image:
       'https://images.unsplash.com/photo-1590179068383-b9c69aacebd3?w=600&q=80&auto=format&fit=crop',
@@ -34,7 +37,8 @@ const SAMPLE_PRODUCTS = [
   {
     id: 'p4',
     name: 'Rope-Link Gold Chain',
-    category: 'Gold Chains',
+    categoryId: 'cat-chains',
+    categoryName: 'Chains',
     price: '₹ — Sample Price',
     image:
       'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=1200&q=80',
@@ -43,7 +47,8 @@ const SAMPLE_PRODUCTS = [
   {
     id: 'p5',
     name: 'Oxidised Silver Earrings',
-    category: 'Silver Jewellery',
+    categoryId: 'cat-earrings',
+    categoryName: 'Earrings',
     price: '₹ — Sample Price',
     image:
       'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=600&q=80&auto=format&fit=crop',
@@ -52,7 +57,8 @@ const SAMPLE_PRODUCTS = [
   {
     id: 'p6',
     name: 'Carved Gold Kada',
-    category: 'Bangles',
+    categoryId: 'cat-bangles',
+    categoryName: 'Bangles',
     price: '₹ — Sample Price',
     image:
       'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=600&q=80&auto=format&fit=crop',
@@ -61,7 +67,8 @@ const SAMPLE_PRODUCTS = [
   {
     id: 'p7',
     name: 'Diamond-Cut Silver Ring',
-    category: 'Silver Jewellery',
+    categoryId: 'cat-rings',
+    categoryName: 'Rings',
     price: '₹ — Sample Price',
     image:
       'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80&auto=format&fit=crop',
@@ -70,7 +77,8 @@ const SAMPLE_PRODUCTS = [
   {
     id: 'p8',
     name: 'Layered Gold Necklace',
-    category: 'Gold Chains',
+    categoryId: 'cat-necklaces',
+    categoryName: 'Necklaces',
     price: '₹ — Sample Price',
     image:
       'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&q=80&auto=format&fit=crop',
@@ -144,7 +152,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* Product Info */}
       <div className="p-4 flex flex-col flex-1">
         <p className="text-[10px] uppercase tracking-wider text-primary font-sans mb-1">
-          {product.category}
+          {product.categoryName}
         </p>
         <h3 className="font-serif text-base text-text-main leading-snug mb-2 flex-1">
           {product.name}

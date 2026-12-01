@@ -5,11 +5,13 @@ import { Gem, Instagram, Facebook, Twitter, Mail, Phone, MapPin } from 'lucide-r
 const footerLinks = {
   shop: [
     { label: 'All Jewellery', to: '/shop' },
-    { label: 'Spadika Malai', to: '/categories' },
-    { label: 'Silver Jewellery', to: '/categories' },
-    { label: 'Gold Rings', to: '/categories' },
-    { label: 'Gold Chains', to: '/categories' },
-    { label: 'Bangles', to: '/categories' },
+    { label: 'Rings', to: '/shop?category=cat-rings' },
+    { label: 'Chains', to: '/shop?category=cat-chains' },
+    { label: 'Bangles', to: '/shop?category=cat-bangles' },
+    { label: 'Malas', to: '/shop?category=cat-malas' },
+    { label: 'Earrings', to: '/shop?category=cat-earrings' },
+    { label: 'Necklaces', to: '/shop?category=cat-necklaces' },
+    { label: 'Bracelets', to: '/shop?category=cat-bracelets' },
   ],
   support: [
     { label: 'Contact Us', to: '/contact' },

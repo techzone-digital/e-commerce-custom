@@ -1,10 +1,10 @@
-export type ProductCategory =
-  | 'All Jewellery'
-  | 'Spadika Malai'
-  | 'Silver Jewellery'
-  | 'Gold Rings'
-  | 'Gold Chains'
-  | 'Bangles';
+export type ProductCategory = string;
+
+export interface CategoryReference {
+  id: string;
+  name: string;
+  slug?: string;
+}
 
 export type ProductMaterial = 'Gold' | 'Silver' | 'Spadika';
 
@@ -22,9 +22,11 @@ export interface Product {
   id: string;
   sku: string;
   name: string;
-  category: Exclude<ProductCategory, 'All Jewellery'>;
+  categoryId: string;
+  categoryName?: string;
   material: ProductMaterial;
   price: number;
+  mrp?: number;
   image: string;
   secondaryImage?: string;
   availability: ProductAvailability;
@@ -34,6 +36,7 @@ export interface Product {
   isFeatured?: boolean;
   rating?: number;
   description?: string;
+  specifications?: Record<string, string>;
   details?: {
     metalPurity?: string;
     weightApprox?: string;

@@ -59,7 +59,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
           {/* Category & Status */}
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="text-[10px] uppercase font-sans tracking-[0.25em] text-primary">
-              {product.category}
+              {product.categoryName ?? product.categoryId}
             </span>
             <span className="text-[10px] uppercase font-sans tracking-widest text-text-secondary">
               {product.material}

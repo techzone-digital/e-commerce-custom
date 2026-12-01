@@ -1,16 +1,30 @@
 import React from 'react';
-import { ProductCategory } from '../types/product.types';
-import { CATEGORIES_LIST } from '../data/mockProducts';
+import { CategoryReference } from '../types/product.types';
+import { MOCK_PRODUCTS } from '../data/mockProducts';
+
+const DEFAULT_CATEGORIES: CategoryReference[] = [
+  { id: 'all', name: 'All Jewellery' },
+  ...Array.from(
+    MOCK_PRODUCTS.reduce((map, p) => {
+      if (!map.has(p.categoryId)) {
+        map.set(p.categoryId, { id: p.categoryId, name: p.categoryName ?? p.categoryId });
+      }
+      return map;
+    }, new Map<string, CategoryReference>()).values()
+  ),
+];
 
 interface CategoryTabsProps {
-  activeCategory: ProductCategory;
-  onSelectCategory: (category: ProductCategory) => void;
+  activeCategory: string;
+  onSelectCategory: (categoryId: string) => void;
+  categories?: CategoryReference[];
   productCountPerCategory?: Record<string, number>;
 }
 
 export const CategoryTabs: React.FC<CategoryTabsProps> = ({
   activeCategory,
   onSelectCategory,
+  categories = DEFAULT_CATEGORIES,
   productCountPerCategory,
 }) => {
   return (
@@ -19,22 +33,22 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({
       className="w-full overflow-x-auto scrollbar-none border-b border-border/60"
     >
       <div className="flex items-stretch min-w-max">
-        {CATEGORIES_LIST.map((category) => {
-          const isActive = activeCategory === category;
-          const count = productCountPerCategory?.[category];
+        {categories.map((category) => {
+          const isActive = activeCategory === category.id;
+          const count = productCountPerCategory?.[category.id];
 
           return (
             <button
-              key={category}
+              key={category.id}
               type="button"
-              onClick={() => onSelectCategory(category)}
+              onClick={() => onSelectCategory(category.id)}
               className={`relative group px-5 sm:px-6 py-4 flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.2em] whitespace-nowrap transition-all duration-200 focus:outline-none ${
                 isActive
                   ? 'text-primary font-semibold'
                   : 'text-text-secondary hover:text-text-main font-normal'
               }`}
             >
-              <span>{category}</span>
+              <span>{category.name}</span>
               {count !== undefined && (
                 <span
                   className={`text-[9px] font-normal tabular-nums transition-colors duration-200 ${

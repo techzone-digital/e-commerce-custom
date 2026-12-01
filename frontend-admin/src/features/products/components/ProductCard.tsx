@@ -128,7 +128,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="p-4 sm:p-5 flex flex-col flex-1 gap-2.5">
         {/* Category tag */}
         <span className="text-[9px] uppercase tracking-[0.25em] text-primary/80 font-sans font-medium">
-          {product.category}
+          {product.categoryName ?? product.categoryId}
         </span>
 
         {/* Product Name */}

@@ -1,15 +1,28 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import {
-  ProductCategory,
+  CategoryReference,
   ProductMaterial,
   ProductAvailability,
 } from '../types/product.types';
-import { CATEGORIES_LIST } from '../data/mockProducts';
+import { MOCK_PRODUCTS } from '../data/mockProducts';
+
+const DEFAULT_CATEGORIES: CategoryReference[] = [
+  { id: 'all', name: 'All Jewellery' },
+  ...Array.from(
+    MOCK_PRODUCTS.reduce((map, p) => {
+      if (!map.has(p.categoryId)) {
+        map.set(p.categoryId, { id: p.categoryId, name: p.categoryName ?? p.categoryId });
+      }
+      return map;
+    }, new Map<string, CategoryReference>()).values()
+  ),
+];
 
 interface ProductFiltersProps {
-  selectedCategory: ProductCategory;
-  onSelectCategory: (cat: ProductCategory) => void;
+  selectedCategory: string;
+  onSelectCategory: (catId: string) => void;
+  categories?: CategoryReference[];
   selectedMaterials: ProductMaterial[];
   onToggleMaterial: (material: ProductMaterial) => void;
   selectedAvailabilities: ProductAvailability[];
@@ -40,6 +53,7 @@ const Divider = () => <div className="h-px bg-border/60 my-6" />;
 export const ProductFilters: React.FC<ProductFiltersProps> = ({
   selectedCategory,
   onSelectCategory,
+  categories = DEFAULT_CATEGORIES,
   selectedMaterials,
   onToggleMaterial,
   selectedAvailabilities,
@@ -73,22 +87,22 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
       <div>
         <FilterSectionLabel>Category</FilterSectionLabel>
         <ul className="space-y-0.5">
-          {CATEGORIES_LIST.map((cat) => {
-            const isSelected = selectedCategory === cat;
-            const count = productCountPerCategory?.[cat];
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            const count = productCountPerCategory?.[cat.id];
 
             return (
-              <li key={cat}>
+              <li key={cat.id}>
                 <button
                   type="button"
-                  onClick={() => onSelectCategory(cat)}
+                  onClick={() => onSelectCategory(cat.id)}
                   className={`w-full text-left py-2 px-3 text-xs flex items-center justify-between transition-all duration-150 group ${
                     isSelected
                       ? 'text-text-main bg-primary/[0.08] border-l-[1.5px] border-primary font-medium'
                       : 'text-text-secondary hover:text-text-main hover:bg-bg/70 border-l-[1.5px] border-transparent'
                   }`}
                 >
-                  <span className="truncate">{cat}</span>
+                  <span className="truncate">{cat.name}</span>
                   {count !== undefined && (
                     <span className={`text-[10px] ml-2 tabular-nums flex-shrink-0 ${isSelected ? 'text-primary' : 'text-text-secondary/50'}`}>
                       {count}

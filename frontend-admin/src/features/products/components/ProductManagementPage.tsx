@@ -12,25 +12,28 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FulfilmentType,
   Product,
-  ProductAvailability,
   ProductCategory,
   ProductStatus,
 } from '../types/product.types';
-import { CATEGORIES_LIST, MOCK_PRODUCTS } from '../data/mockProducts';
+import { MOCK_PRODUCTS } from '../data/mockProducts';
 import { AvailabilityBadge } from './AvailabilityBadge';
+import { AddProductModal } from './AddProductModal';
 
 const ITEMS_PER_PAGE = 5;
 
 export const ProductManagementPage: React.FC = () => {
-  const [products] = useState<Product[]>(MOCK_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<
     'All' | Exclude<ProductCategory, 'All Jewellery'>
   >('All');
   const [selectedFulfilment, setSelectedFulfilment] = useState<
-    'All' | ProductAvailability
+    'All' | FulfilmentType
   >('All');
   const [selectedStatus, setSelectedStatus] = useState<'All' | ProductStatus>(
     'All'
@@ -39,11 +42,18 @@ export const ProductManagementPage: React.FC = () => {
 
   const categoryOptions = useMemo(
     () =>
-      CATEGORIES_LIST.filter(
-        (cat): cat is Exclude<ProductCategory, 'All Jewellery'> =>
-          cat !== 'All Jewellery'
+      Array.from(
+        products.reduce((map, p) => {
+          if (!map.has(p.categoryId)) {
+            map.set(p.categoryId, {
+              id: p.categoryId,
+              name: p.categoryName ?? p.categoryId,
+            });
+          }
+          return map;
+        }, new Map<string, { id: string; name: string }>()).values()
       ),
-    []
+    [products]
   );
 
   const summary = useMemo(() => {
@@ -63,11 +73,11 @@ export const ProductManagementPage: React.FC = () => {
         product.sku.toLowerCase().includes(query);
 
       const matchesCategory =
-        selectedCategory === 'All' || product.category === selectedCategory;
+        selectedCategory === 'All' || product.categoryId === selectedCategory;
 
       const matchesFulfilment =
         selectedFulfilment === 'All' ||
-        product.availability === selectedFulfilment;
+        product.fulfilmentType === selectedFulfilment;
 
       const matchesStatus =
         selectedStatus === 'All' || product.status === selectedStatus;
@@ -115,6 +125,17 @@ export const ProductManagementPage: React.FC = () => {
     setSelectedCategory('All');
     setSelectedFulfilment('All');
     setSelectedStatus('All');
+  };
+
+  const handleAddProduct = (newProduct: Product) => {
+    setProducts((prev) => [newProduct, ...prev]);
+    setCurrentPage(1);
+  };
+
+  const handleUpdateProduct = (updatedProduct: Product) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
+    );
   };
 
   const handleImageError = (id: string) => {
@@ -168,6 +189,7 @@ export const ProductManagementPage: React.FC = () => {
 
         <button
           type="button"
+          onClick={() => setIsAddModalOpen(true)}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-primary text-surface text-xs font-medium tracking-wide hover:bg-primary/90 transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
@@ -276,8 +298,8 @@ export const ProductManagementPage: React.FC = () => {
             >
               <option value="All">All Categories</option>
               {categoryOptions.map((category) => (
-                <option key={category} value={category}>
-                  {category}
+                <option key={category.id} value={category.id}>
+                  {category.name}
                 </option>
               ))}
             </select>
@@ -286,15 +308,15 @@ export const ProductManagementPage: React.FC = () => {
               value={selectedFulfilment}
               onChange={(e) =>
                 setSelectedFulfilment(
-                  e.target.value as 'All' | ProductAvailability
+                  e.target.value as 'All' | FulfilmentType
                 )
               }
               aria-label="Filter by fulfilment type"
               className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
             >
               <option value="All">All Fulfilment Types</option>
-              <option value="Ready to Ship">Ready to Ship</option>
-              <option value="Customisable">Customisable</option>
+              <option value="ready_to_ship">Ready to Ship</option>
+              <option value="made_to_order">Made to Order</option>
             </select>
 
             <select
@@ -398,13 +420,20 @@ export const ProductManagementPage: React.FC = () => {
                       {product.sku}
                     </td>
                     <td className="py-3.5 px-4 text-text-secondary whitespace-nowrap">
-                      {product.category}
+                      {product.categoryName ?? product.categoryId}
                     </td>
                     <td className="py-3.5 px-4 font-medium text-text-main whitespace-nowrap">
                       {formatPrice(product.price)}
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <AvailabilityBadge availability={product.availability} size="sm" />
+                      <div className="flex flex-col items-start gap-1">
+                        <AvailabilityBadge fulfilmentType={product.fulfilmentType} size="sm" />
+                        {product.customisationAvailable && (
+                          <span className="text-[10px] text-primary font-medium">
+                            Customisable
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 text-text-secondary whitespace-nowrap">
                       {product.stockQuantity === null ? '—' : product.stockQuantity}
@@ -416,6 +445,7 @@ export const ProductManagementPage: React.FC = () => {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => setEditingProduct(product)}
                           aria-label={`Edit ${product.name}`}
                           className="p-1.5 rounded-md border border-border text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
                         >
@@ -501,7 +531,7 @@ export const ProductManagementPage: React.FC = () => {
                   <span className="text-[10px] uppercase tracking-wider text-text-secondary block">
                     Category
                   </span>
-                  <span className="text-text-main">{product.category}</span>
+                  <span className="text-text-main">{product.categoryName ?? product.categoryId}</span>
                 </div>
                 <div>
                   <span className="text-[10px] uppercase tracking-wider text-text-secondary block">
@@ -523,13 +553,19 @@ export const ProductManagementPage: React.FC = () => {
                   <span className="text-[10px] uppercase tracking-wider text-text-secondary block mb-1">
                     Fulfilment
                   </span>
-                  <AvailabilityBadge availability={product.availability} size="sm" />
+                  <AvailabilityBadge fulfilmentType={product.fulfilmentType} size="sm" />
+                  {product.customisationAvailable && (
+                    <span className="text-[10px] text-primary font-medium block mt-1">
+                      Customisable
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
+                  onClick={() => setEditingProduct(product)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" />
@@ -580,6 +616,19 @@ export const ProductManagementPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* ── Add / Edit Product Modal ───────────────────────────── */}
+      <AddProductModal
+        isOpen={isAddModalOpen || Boolean(editingProduct)}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setEditingProduct(null);
+        }}
+        onAddProduct={handleAddProduct}
+        onUpdateProduct={handleUpdateProduct}
+        existingProducts={products}
+        editingProduct={editingProduct}
+      />
     </div>
   );
 };

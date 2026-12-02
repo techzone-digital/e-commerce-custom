@@ -1,0 +1,900 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { X, Upload, Trash2, Image as ImageIcon } from 'lucide-react';
+import {
+  FulfilmentType,
+  Product,
+  ProductCategory,
+  ProductMaterial,
+  ProductStatus,
+} from '../types/product.types';
+import { MOCK_CATEGORIES } from '../../categories/data/mockCategories';
+
+interface AddProductModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onAddProduct: (product: Product) => void;
+  onUpdateProduct?: (product: Product) => void;
+  existingProducts: Product[];
+  editingProduct?: Product | null;
+}
+
+interface FormErrors {
+  name?: string;
+  sku?: string;
+  category?: string;
+  material?: string;
+  mrp?: string;
+  price?: string;
+  stockQuantity?: string;
+  productionTime?: string;
+  customisationDetails?: string;
+  image?: string;
+  secondaryImage?: string;
+}
+
+type CategoryOption = Exclude<ProductCategory, 'All Jewellery'>;
+
+interface SpecFieldConfig {
+  key: string;
+  label: string;
+  placeholder: string;
+}
+
+const DEFAULT_SPEC_FIELDS: SpecFieldConfig[] = [
+  { key: 'materialPurity', label: 'Material/Purity', placeholder: 'e.g., 22K Yellow Gold / 925 Silver' },
+  { key: 'weight', label: 'Weight', placeholder: 'e.g., 15.0 grams' },
+  { key: 'dimensions', label: 'Dimensions', placeholder: 'e.g., Standard' },
+];
+
+const CATEGORY_SPEC_FIELDS: Record<string, SpecFieldConfig[]> = {
+  'cat-malas': [
+    { key: 'beadSize', label: 'Bead Size', placeholder: 'e.g., 8mm' },
+    { key: 'beadCount', label: 'Bead Count', placeholder: 'e.g., 108 beads' },
+    { key: 'length', label: 'Length', placeholder: 'e.g., 42 inches' },
+  ],
+  'cat-rings': [
+    { key: 'goldPurity', label: 'Gold Purity', placeholder: 'e.g., 22K (916 BIS)' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g., 8.2 grams' },
+    { key: 'ringSize', label: 'Ring Size', placeholder: 'e.g., Size 14' },
+  ],
+  'cat-chains': [
+    { key: 'goldPurity', label: 'Gold Purity', placeholder: 'e.g., 22K (916 BIS)' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g., 16.5 grams' },
+    { key: 'chainLength', label: 'Chain Length', placeholder: 'e.g., 22 inches' },
+  ],
+  'cat-bangles': [
+    { key: 'materialPurity', label: 'Material/Purity', placeholder: 'e.g., 22K Yellow Gold' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g., 24.2 grams' },
+    { key: 'bangleSize', label: 'Bangle Size', placeholder: 'e.g., 2.6' },
+  ],
+  'cat-earrings': [
+    { key: 'silverPurity', label: 'Purity', placeholder: 'e.g., 925 Sterling Silver' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g., 28.4 grams' },
+    { key: 'dimensions', label: 'Dimensions', placeholder: 'e.g., 6.5 cm drop' },
+  ],
+  'cat-necklaces': DEFAULT_SPEC_FIELDS,
+  'cat-bracelets': DEFAULT_SPEC_FIELDS,
+};
+
+const MATERIALS: ProductMaterial[] = ['Gold', 'Silver', 'Spadika'];
+
+export const AddProductModal: React.FC<AddProductModalProps> = ({
+  isOpen,
+  onClose,
+  onAddProduct,
+  onUpdateProduct,
+  existingProducts,
+  editingProduct = null,
+}) => {
+  const categoryOptions = MOCK_CATEGORIES;
+
+  const [name, setName] = useState('');
+  const [sku, setSku] = useState('');
+  const [category, setCategory] = useState<string>(categoryOptions[0]?.id ?? '');
+  const [material, setMaterial] = useState<ProductMaterial>('Gold');
+  const [mrp, setMrp] = useState('');
+  const [price, setPrice] = useState('');
+  const [specValues, setSpecValues] = useState<Record<string, string>>({});
+  const [fulfilmentType, setFulfilmentType] =
+    useState<FulfilmentType>('ready_to_ship');
+  const [stockQuantity, setStockQuantity] = useState('');
+  const [productionTime, setProductionTime] = useState('');
+  const [customisationAvailable, setCustomisationAvailable] = useState(false);
+  const [customisationDetails, setCustomisationDetails] = useState('');
+  const [status, setStatus] = useState<ProductStatus>('Draft');
+  const [imagePreview, setImagePreview] = useState('');
+  const [secondaryImagePreview, setSecondaryImagePreview] = useState('');
+  const [description, setDescription] = useState('');
+  const [errors, setErrors] = useState<FormErrors>({});
+
+  const primaryFileInputRef = useRef<HTMLInputElement | null>(null);
+  const secondaryFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      if (editingProduct) {
+        setName(editingProduct.name);
+        setSku(editingProduct.sku);
+        setCategory(editingProduct.categoryId);
+        setMaterial(editingProduct.material);
+        setMrp(editingProduct.mrp !== undefined ? String(editingProduct.mrp) : '');
+        setPrice(String(editingProduct.price));
+
+        const nextSpecValues: Record<string, string> = {};
+        if (editingProduct.specifications) {
+          const fields = CATEGORY_SPEC_FIELDS[editingProduct.categoryId] ?? DEFAULT_SPEC_FIELDS;
+          for (const field of fields) {
+            const val = editingProduct.specifications[field.label];
+            if (val) {
+              nextSpecValues[field.key] = val;
+            }
+          }
+        }
+        setSpecValues(nextSpecValues);
+
+        setFulfilmentType(editingProduct.fulfilmentType ?? 'ready_to_ship');
+        setStockQuantity(
+          editingProduct.stockQuantity !== null
+            ? String(editingProduct.stockQuantity)
+            : ''
+        );
+        setProductionTime(editingProduct.productionTime ?? '');
+        setCustomisationAvailable(
+          editingProduct.customisationAvailable ??
+            editingProduct.availability === 'Customisable'
+        );
+        setCustomisationDetails(editingProduct.customisationDetails ?? '');
+        setStatus(editingProduct.status);
+        setImagePreview(editingProduct.image);
+        setSecondaryImagePreview(editingProduct.secondaryImage ?? '');
+        setDescription(editingProduct.description ?? '');
+      } else {
+        setName('');
+        setSku('');
+        setCategory(categoryOptions[0]?.id ?? '');
+        setMaterial('Gold');
+        setMrp('');
+        setPrice('');
+        setSpecValues({});
+        setFulfilmentType('ready_to_ship');
+        setStockQuantity('');
+        setProductionTime('');
+        setCustomisationAvailable(false);
+        setCustomisationDetails('');
+        setStatus('Draft');
+        setImagePreview('');
+        setSecondaryImagePreview('');
+        setDescription('');
+      }
+      setErrors({});
+      if (primaryFileInputRef.current) {
+        primaryFileInputRef.current.value = '';
+      }
+      if (secondaryFileInputRef.current) {
+        secondaryFileInputRef.current.value = '';
+      }
+    }
+  }, [isOpen, editingProduct]);
+
+  if (!isOpen) return null;
+
+  const handleCategoryChange = (nextCategory: CategoryOption) => {
+    setCategory(nextCategory);
+    setSpecValues({});
+    if (errors.category) {
+      setErrors((prev) => ({ ...prev, category: undefined }));
+    }
+  };
+
+  const handleSpecChange = (key: string, value: string) => {
+    setSpecValues((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'primary' | 'secondary'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const errorKey = target === 'primary' ? 'image' : 'secondaryImage';
+
+    if (!file.type.startsWith('image/')) {
+      setErrors((prev) => ({
+        ...prev,
+        [errorKey]: 'Please select a valid image file.',
+      }));
+      return;
+    }
+
+    setErrors((prev) => ({ ...prev, [errorKey]: undefined }));
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        if (target === 'primary') {
+          setImagePreview(reader.result);
+        } else {
+          setSecondaryImagePreview(reader.result);
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveImage = (target: 'primary' | 'secondary') => {
+    if (target === 'primary') {
+      setImagePreview('');
+      if (primaryFileInputRef.current) {
+        primaryFileInputRef.current.value = '';
+      }
+    } else {
+      setSecondaryImagePreview('');
+      if (secondaryFileInputRef.current) {
+        secondaryFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleFulfilmentTypeChange = (nextFulfilmentType: FulfilmentType) => {
+    setFulfilmentType(nextFulfilmentType);
+    if (nextFulfilmentType === 'made_to_order') {
+      setStockQuantity('');
+      setErrors((prev) => ({ ...prev, stockQuantity: undefined }));
+    } else {
+      setProductionTime('');
+      setErrors((prev) => ({ ...prev, productionTime: undefined }));
+    }
+  };
+
+  const handleCustomisationAvailableChange = (nextValue: boolean) => {
+    setCustomisationAvailable(nextValue);
+    if (!nextValue) {
+      setCustomisationDetails('');
+      setErrors((prev) => ({ ...prev, customisationDetails: undefined }));
+    }
+  };
+
+  const validate = (): boolean => {
+    const nextErrors: FormErrors = {};
+
+    if (!name.trim()) {
+      nextErrors.name = 'Product name is required.';
+    }
+
+    const otherProducts = editingProduct
+      ? existingProducts.filter((p) => p.id !== editingProduct.id)
+      : existingProducts;
+
+    const trimmedSku = sku.trim();
+    if (!trimmedSku) {
+      nextErrors.sku = 'SKU is required.';
+    } else if (
+      otherProducts.some(
+        (p) => p.sku.toLowerCase() === trimmedSku.toLowerCase()
+      )
+    ) {
+      nextErrors.sku = 'SKU must be unique.';
+    }
+
+    if (!category) {
+      nextErrors.category = 'Category is required.';
+    }
+
+    if (!material) {
+      nextErrors.material = 'Material is required.';
+    }
+
+    const isEditing = Boolean(editingProduct);
+    const trimmedMrp = mrp.trim();
+    const shouldValidateMrp =
+      !isEditing || editingProduct?.mrp !== undefined || trimmedMrp !== '';
+    const parsedMrp = Number(trimmedMrp);
+    const isMrpValid =
+      Boolean(trimmedMrp) && !Number.isNaN(parsedMrp) && parsedMrp > 0;
+
+    if (shouldValidateMrp && !isMrpValid) {
+      nextErrors.mrp = 'MRP must be a valid positive number.';
+    }
+
+    const parsedPrice = Number(price);
+    const isPriceValid =
+      Boolean(price.trim()) && !Number.isNaN(parsedPrice) && parsedPrice > 0;
+    if (!isPriceValid) {
+      nextErrors.price = 'Selling Price must be a valid positive number.';
+    }
+
+    if (shouldValidateMrp && isMrpValid && isPriceValid && parsedMrp < parsedPrice) {
+      nextErrors.mrp = 'MRP must be greater than or equal to Selling Price.';
+    }
+
+    if (fulfilmentType === 'ready_to_ship') {
+      const trimmedStock = stockQuantity.trim();
+      const parsedStock = Number(trimmedStock);
+      if (
+        !trimmedStock ||
+        Number.isNaN(parsedStock) ||
+        !Number.isInteger(parsedStock) ||
+        parsedStock < 0
+      ) {
+        nextErrors.stockQuantity =
+          'Stock quantity must be a non-negative whole number.';
+      }
+    } else if (!productionTime.trim()) {
+      nextErrors.productionTime =
+        'Production time is required for Made to Order products.';
+    }
+
+    if (customisationAvailable && !customisationDetails.trim()) {
+      nextErrors.customisationDetails =
+        'Customisation details are required when customisation is available.';
+    }
+
+    if (!imagePreview.trim()) {
+      nextErrors.image = 'Primary product image is required.';
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    const activeSpecFields = CATEGORY_SPEC_FIELDS[category] ?? DEFAULT_SPEC_FIELDS;
+    const cleanedSpecs: Record<string, string> = {};
+    for (const field of activeSpecFields) {
+      const val = (specValues[field.key] ?? '').trim();
+      if (val) {
+        cleanedSpecs[field.label] = val;
+      }
+    }
+
+    const baseProduct: Product = {
+      ...(editingProduct ?? {}),
+      id: editingProduct ? editingProduct.id : `prod-${Date.now()}`,
+      sku: sku.trim(),
+      name: name.trim(),
+      categoryId: category,
+      categoryName: categoryOptions.find((c) => c.id === category)?.name ?? category,
+      material,
+      mrp: mrp.trim() ? Number(mrp.trim()) : undefined,
+      price: Number(price),
+      image: imagePreview,
+      secondaryImage: secondaryImagePreview || undefined,
+      availability:
+        fulfilmentType === 'ready_to_ship' ? 'Ready to Ship' : 'Customisable',
+      fulfilmentType,
+      status,
+      stockQuantity:
+        fulfilmentType === 'ready_to_ship'
+          ? Number(stockQuantity.trim())
+          : null,
+      productionTime:
+        fulfilmentType === 'made_to_order' ? productionTime.trim() : null,
+      customisationAvailable,
+      customisationDetails: customisationAvailable
+        ? customisationDetails.trim()
+        : null,
+      description: description.trim() || undefined,
+      specifications:
+        Object.keys(cleanedSpecs).length > 0 ? cleanedSpecs : undefined,
+    };
+
+    if (editingProduct && onUpdateProduct) {
+      onUpdateProduct(baseProduct);
+    } else {
+      onAddProduct(baseProduct);
+    }
+    onClose();
+  };
+
+  const currentSpecFields = CATEGORY_SPEC_FIELDS[category] ?? DEFAULT_SPEC_FIELDS;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-product-modal-title"
+    >
+      <div className="bg-surface border border-border rounded-lg w-full max-w-2xl max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+        {/* Modal Header */}
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between flex-shrink-0">
+          <div>
+            <h2
+              id="add-product-modal-title"
+              className="font-serif text-xl text-text-main font-normal"
+            >
+              {editingProduct ? 'Edit Product' : 'Add Product'}
+            </h2>
+            <p className="text-xs text-text-secondary mt-0.5">
+              Create a new jewellery product in your catalog.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="p-1.5 rounded-md text-text-secondary hover:text-text-main hover:bg-bg transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex-1 overflow-y-auto p-6 space-y-6"
+          noValidate
+        >
+          {/* 1. Basic Information */}
+          <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary border-b border-border pb-2">
+              Basic Information
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  Product Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (errors.name) {
+                      setErrors((prev) => ({ ...prev, name: undefined }));
+                    }
+                  }}
+                  placeholder="e.g., Antique Temple Lakshmi Gold Ring"
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                />
+                {errors.name && (
+                  <p className="text-[11px] text-red-500 mt-1">{errors.name}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  SKU <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={sku}
+                  onChange={(e) => {
+                    setSku(e.target.value);
+                    if (errors.sku) {
+                      setErrors((prev) => ({ ...prev, sku: undefined }));
+                    }
+                  }}
+                  placeholder="e.g., SC-GR-GD-004"
+                  className="w-full px-3 py-2 text-xs font-mono bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                />
+                {errors.sku && (
+                  <p className="text-[11px] text-red-500 mt-1">{errors.sku}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  Category <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) =>
+                    handleCategoryChange(e.target.value as CategoryOption)
+                  }
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+                >
+                  {categoryOptions.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+                {errors.category && (
+                  <p className="text-[11px] text-red-500 mt-1">
+                    {errors.category}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Pricing */}
+          <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary border-b border-border pb-2">
+              Pricing
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  MRP (INR) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={mrp}
+                  onChange={(e) => {
+                    setMrp(e.target.value);
+                    if (errors.mrp) {
+                      setErrors((prev) => ({ ...prev, mrp: undefined }));
+                    }
+                  }}
+                  placeholder="e.g., 28000"
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                />
+                {errors.mrp && (
+                  <p className="text-[11px] text-red-500 mt-1">{errors.mrp}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  Selling Price (INR) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={price}
+                  onChange={(e) => {
+                    setPrice(e.target.value);
+                    if (errors.price || errors.mrp) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        price: undefined,
+                        mrp: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="e.g., 25000"
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                />
+                {errors.price && (
+                  <p className="text-[11px] text-red-500 mt-1">{errors.price}</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Product Specifications */}
+          <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary border-b border-border pb-2">
+              Product Specifications
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  Material <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={material}
+                  onChange={(e) => {
+                    setMaterial(e.target.value as ProductMaterial);
+                    if (errors.material) {
+                      setErrors((prev) => ({ ...prev, material: undefined }));
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+                >
+                  {MATERIALS.map((mat) => (
+                    <option key={mat} value={mat}>
+                      {mat}
+                    </option>
+                  ))}
+                </select>
+                {errors.material && (
+                  <p className="text-[11px] text-red-500 mt-1">
+                    {errors.material}
+                  </p>
+                )}
+              </div>
+
+              {currentSpecFields.map((field) => (
+                <div key={field.key}>
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    {field.label}{' '}
+                    <span className="text-text-secondary">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={specValues[field.key] ?? ''}
+                    onChange={(e) => handleSpecChange(field.key, e.target.value)}
+                    placeholder={field.placeholder}
+                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 4. Fulfilment & Stock */}
+          <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary border-b border-border pb-2">
+              Fulfilment & Stock
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  Fulfilment Type <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={fulfilmentType}
+                  onChange={(e) =>
+                    handleFulfilmentTypeChange(
+                      e.target.value as FulfilmentType
+                    )
+                  }
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+                >
+                  <option value="ready_to_ship">Ready to Ship</option>
+                  <option value="made_to_order">Made to Order</option>
+                </select>
+              </div>
+
+              {fulfilmentType === 'ready_to_ship' ? (
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    Stock Quantity <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={stockQuantity}
+                    onChange={(e) => {
+                      setStockQuantity(e.target.value);
+                      if (errors.stockQuantity) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          stockQuantity: undefined,
+                        }));
+                      }
+                    }}
+                    placeholder="e.g., 10"
+                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                  />
+                  {errors.stockQuantity && (
+                    <p className="text-[11px] text-red-500 mt-1">
+                      {errors.stockQuantity}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    Production Time <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={productionTime}
+                    onChange={(e) => {
+                      setProductionTime(e.target.value);
+                      if (errors.productionTime) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          productionTime: undefined,
+                        }));
+                      }
+                    }}
+                    placeholder="e.g., 7–10 days"
+                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                  />
+                  {errors.productionTime && (
+                    <p className="text-[11px] text-red-500 mt-1">
+                      {errors.productionTime}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  Customisation Available <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={customisationAvailable ? 'yes' : 'no'}
+                  onChange={(e) =>
+                    handleCustomisationAvailableChange(e.target.value === 'yes')
+                  }
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+                >
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                </select>
+              </div>
+
+              {customisationAvailable && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    Customisation Details <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={customisationDetails}
+                    onChange={(e) => {
+                      setCustomisationDetails(e.target.value);
+                      if (errors.customisationDetails) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          customisationDetails: undefined,
+                        }));
+                      }
+                    }}
+                    placeholder="Describe available customisation options (e.g., ring size, chain length, engraving)..."
+                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors resize-none"
+                  />
+                  {errors.customisationDetails && (
+                    <p className="text-[11px] text-red-500 mt-1">
+                      {errors.customisationDetails}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 5. Images */}
+          <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary border-b border-border pb-2">
+              Images
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Primary Image */}
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  Primary Product Image <span className="text-red-500">*</span>
+                </label>
+                <input
+                  ref={primaryFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleImageUpload(e, 'primary')}
+                  className="hidden"
+                />
+                {imagePreview ? (
+                  <div className="relative rounded-md border border-border overflow-hidden bg-bg h-36">
+                    <img
+                      src={imagePreview}
+                      alt="Primary preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage('primary')}
+                      aria-label="Remove primary image"
+                      className="absolute top-2 right-2 p-1.5 rounded-md bg-black/60 text-white hover:bg-red-600 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => primaryFileInputRef.current?.click()}
+                    className="w-full h-36 rounded-md border border-dashed border-border bg-bg/50 hover:border-primary/60 flex flex-col items-center justify-center gap-2 text-text-secondary hover:text-text-main transition-colors"
+                  >
+                    <Upload className="w-5 h-5" />
+                    <span className="text-xs">Upload primary image</span>
+                  </button>
+                )}
+                {errors.image && (
+                  <p className="text-[11px] text-red-500 mt-1">{errors.image}</p>
+                )}
+              </div>
+
+              {/* Secondary Image */}
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1.5">
+                  Secondary Image{' '}
+                  <span className="text-text-secondary">(optional)</span>
+                </label>
+                <input
+                  ref={secondaryFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleImageUpload(e, 'secondary')}
+                  className="hidden"
+                />
+                {secondaryImagePreview ? (
+                  <div className="relative rounded-md border border-border overflow-hidden bg-bg h-36">
+                    <img
+                      src={secondaryImagePreview}
+                      alt="Secondary preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage('secondary')}
+                      aria-label="Remove secondary image"
+                      className="absolute top-2 right-2 p-1.5 rounded-md bg-black/60 text-white hover:bg-red-600 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => secondaryFileInputRef.current?.click()}
+                    className="w-full h-36 rounded-md border border-dashed border-border bg-bg/50 hover:border-primary/60 flex flex-col items-center justify-center gap-2 text-text-secondary hover:text-text-main transition-colors"
+                  >
+                    <ImageIcon className="w-5 h-5" />
+                    <span className="text-xs">Upload secondary image</span>
+                  </button>
+                )}
+                {errors.secondaryImage && (
+                  <p className="text-[11px] text-red-500 mt-1">
+                    {errors.secondaryImage}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 6. Visibility & Description */}
+          <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary border-b border-border pb-2">
+              Visibility
+            </h3>
+
+            <div>
+              <label className="block text-xs font-medium text-text-main mb-1.5">
+                Visibility Status
+              </label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as ProductStatus)}
+                className="w-full sm:w-1/2 px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+              >
+                <option value="Draft">Draft</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-text-main mb-1.5">
+                Description{' '}
+                <span className="text-text-secondary">(optional)</span>
+              </label>
+              <textarea
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe the craftsmanship, design, or customisation options..."
+                className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors resize-none"
+              />
+            </div>
+          </div>
+
+          {/* Modal Footer */}
+          <div className="pt-4 border-t border-border flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-text-secondary hover:text-text-main hover:bg-bg transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium hover:bg-primary/90 transition-colors"
+            >
+              {editingProduct ? 'Save Changes' : 'Add Product'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default AddProductModal;

@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { X, RotateCcw } from 'lucide-react';
 import {
-  ProductCategory,
   ProductMaterial,
   ProductAvailability,
 } from '../types/product.types';
@@ -10,8 +9,8 @@ import { ProductFilters } from './ProductFilters';
 interface MobileFilterDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  selectedCategory: ProductCategory;
-  onSelectCategory: (cat: ProductCategory) => void;
+  selectedCategory: string;
+  onSelectCategory: (catId: string) => void;
   selectedMaterials: ProductMaterial[];
   onToggleMaterial: (mat: ProductMaterial) => void;
   selectedAvailabilities: ProductAvailability[];

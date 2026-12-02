@@ -1,12 +1,13 @@
 import React, { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Product,
-  ProductCategory,
+  CategoryReference,
   ProductMaterial,
   ProductAvailability,
   SortOption,
 } from '../../features/products/types/product.types';
-import { MOCK_PRODUCTS, CATEGORIES_LIST } from '../../features/products/data/mockProducts';
+import { MOCK_PRODUCTS } from '../../features/products/data/mockProducts';
 import {
   ProductCard,
   ProductFilters,
@@ -20,7 +21,7 @@ import {
 
 export const ShopPage: React.FC = () => {
   // ── Filter & Sort State ───────────────────────────────────────────
-  const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('All Jewellery');
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedMaterials, setSelectedMaterials] = useState<ProductMaterial[]>([]);
   const [selectedAvailabilities, setSelectedAvailabilities] = useState<ProductAvailability[]>([]);
   const [sort, setSort] = useState<SortOption>('featured');
@@ -43,18 +44,48 @@ export const ShopPage: React.FC = () => {
     absoluteMaxPrice,
   ]);
 
+  // Derive categories dynamically from product dataset
+  const categories = useMemo<CategoryReference[]>(() => {
+    const seen = new Map<string, CategoryReference>();
+    MOCK_PRODUCTS.forEach((p) => {
+      if (!seen.has(p.categoryId)) {
+        seen.set(p.categoryId, {
+          id: p.categoryId,
+          name: p.categoryName ?? p.categoryId,
+        });
+      }
+    });
+    return [{ id: 'all', name: 'All Jewellery' }, ...Array.from(seen.values())];
+  }, []);
+
+  const categoryParam = searchParams.get('category');
+  const selectedCategory =
+    categoryParam && categories.some((c) => c.id === categoryParam)
+      ? categoryParam
+      : 'all';
+
+  const handleSelectCategory = (categoryId: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (categoryId === 'all') {
+      next.delete('category');
+    } else {
+      next.set('category', categoryId);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   // Count items per category across whole catalog
   const productCountPerCategory = useMemo(() => {
     const counts: Record<string, number> = {
-      'All Jewellery': MOCK_PRODUCTS.length,
+      all: MOCK_PRODUCTS.length,
     };
-    CATEGORIES_LIST.forEach((cat) => {
-      if (cat !== 'All Jewellery') {
-        counts[cat] = MOCK_PRODUCTS.filter((p) => p.category === cat).length;
+    categories.forEach((cat) => {
+      if (cat.id !== 'all') {
+        counts[cat.id] = MOCK_PRODUCTS.filter((p) => p.categoryId === cat.id).length;
       }
     });
     return counts;
-  }, []);
+  }, [categories]);
 
   // ── Filter Toggling Handlers ──────────────────────────────────────
   const handleToggleMaterial = (mat: ProductMaterial) => {
@@ -70,7 +101,7 @@ export const ShopPage: React.FC = () => {
   };
 
   const handleClearAllFilters = () => {
-    setSelectedCategory('All Jewellery');
+    handleSelectCategory('all');
     setSelectedMaterials([]);
     setSelectedAvailabilities([]);
     setPriceRange([absoluteMinPrice, absoluteMaxPrice]);
@@ -78,14 +109,14 @@ export const ShopPage: React.FC = () => {
   };
 
   const hasActiveFilters =
-    selectedCategory !== 'All Jewellery' ||
+    selectedCategory !== 'all' ||
     selectedMaterials.length > 0 ||
     selectedAvailabilities.length > 0 ||
     priceRange[0] !== absoluteMinPrice ||
     priceRange[1] !== absoluteMaxPrice;
 
   const activeFilterCount =
-    (selectedCategory !== 'All Jewellery' ? 1 : 0) +
+    (selectedCategory !== 'all' ? 1 : 0) +
     selectedMaterials.length +
     selectedAvailabilities.length +
     (priceRange[1] !== absoluteMaxPrice || priceRange[0] !== absoluteMinPrice ? 1 : 0);
@@ -105,13 +136,20 @@ export const ShopPage: React.FC = () => {
   // ── Filter & Sort Execution ───────────────────────────────────────
   const filteredAndSortedProducts = useMemo(() => {
     return MOCK_PRODUCTS.filter((product) => {
-      if (selectedCategory !== 'All Jewellery' && product.category !== selectedCategory) {
+      if (selectedCategory !== 'all' && product.categoryId !== selectedCategory) {
         return false;
       }
       if (selectedMaterials.length > 0 && !selectedMaterials.includes(product.material)) {
         return false;
       }
-      if (selectedAvailabilities.length > 0 && !selectedAvailabilities.includes(product.availability)) {
+      if (
+        selectedAvailabilities.length > 0 &&
+        !selectedAvailabilities.some((avail) =>
+          avail === 'Ready to Ship'
+            ? product.fulfilmentType === 'ready_to_ship'
+            : product.customisationAvailable === true
+        )
+      ) {
         return false;
       }
       if (product.price < priceRange[0] || product.price > priceRange[1]) {
@@ -142,7 +180,7 @@ export const ShopPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <CategoryTabs
           activeCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
+          onSelectCategory={handleSelectCategory}
           productCountPerCategory={productCountPerCategory}
         />
       </div>
@@ -159,7 +197,7 @@ export const ShopPage: React.FC = () => {
             <div className="bg-surface/60 border border-border/50 p-6 backdrop-blur-sm">
               <ProductFilters
                 selectedCategory={selectedCategory}
-                onSelectCategory={setSelectedCategory}
+                onSelectCategory={handleSelectCategory}
                 selectedMaterials={selectedMaterials}
                 onToggleMaterial={handleToggleMaterial}
                 selectedAvailabilities={selectedAvailabilities}
@@ -196,13 +234,13 @@ export const ShopPage: React.FC = () => {
                   Filters:
                 </span>
 
-                {selectedCategory !== 'All Jewellery' && (
+                {selectedCategory !== 'all' && (
                   <button
                     type="button"
-                    onClick={() => setSelectedCategory('All Jewellery')}
+                    onClick={() => handleSelectCategory('all')}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] bg-primary/[0.08] border border-primary/25 text-primary hover:bg-primary/[0.15] transition-colors font-sans tracking-wide"
                   >
-                    <span>{selectedCategory}</span>
+                    <span>{categories.find((c) => c.id === selectedCategory)?.name ?? selectedCategory}</span>
                     <span className="text-xs leading-none opacity-70">×</span>
                   </button>
                 )}
@@ -283,7 +321,7 @@ export const ShopPage: React.FC = () => {
         isOpen={isMobileDrawerOpen}
         onClose={() => setIsMobileDrawerOpen(false)}
         selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
+        onSelectCategory={handleSelectCategory}
         selectedMaterials={selectedMaterials}
         onToggleMaterial={handleToggleMaterial}
         selectedAvailabilities={selectedAvailabilities}

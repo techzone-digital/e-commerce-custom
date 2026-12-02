@@ -19,7 +19,7 @@ const HERO_SLIDES = [
     eyebrow: 'Haute Joaillerie',
     headline: 'Timeless Pieces,\nCrafted with Devotion',
     subtext:
-      'From intricate Spadika Malai to contemporary gold rings — each piece tells a story of craftsmanship.',
+      'From intricate Spadika Malas to contemporary gold rings — each piece tells a story of craftsmanship.',
   },
   {
     id: 3,

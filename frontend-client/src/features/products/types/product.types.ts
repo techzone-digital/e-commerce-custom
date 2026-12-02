@@ -13,7 +13,7 @@ export interface CategoryReference {
 
 export type ProductMaterial = 'Gold' | 'Silver' | 'Spadika';
 
-export type ProductAvailability = 'Ready to Ship' | 'Made to Order' | 'Customisable';
+export type FulfilmentType = 'ready_to_ship' | 'made_to_order';
 
 export type SortOption =
   | 'featured'
@@ -23,19 +23,26 @@ export type SortOption =
 
 export interface Product {
   id: string;
+  sku: string;
   name: string;
   categoryId: string;
   categoryName?: string;
   material: ProductMaterial;
   price: number;
+  mrp?: number;
   image: string;
   secondaryImage?: string;
-  availability: ProductAvailability;
-  status?: ProductStatus;
+  fulfilmentType: FulfilmentType;
+  productionTime: string | null;
+  customisationAvailable: boolean;
+  customisationDetails: string | null;
+  status: ProductStatus;
+  stockQuantity: number | null;
   isNew?: boolean;
   isFeatured?: boolean;
   rating?: number;
   description?: string;
+  specifications?: Record<string, string>;
   details?: {
     metalPurity?: string;
     weightApprox?: string;
@@ -49,7 +56,8 @@ export interface ProductFilterState {
   minPrice: number;
   maxPrice: number;
   materials: ProductMaterial[];
-  availabilities: ProductAvailability[];
+  fulfilmentTypes: FulfilmentType[];
+  customisableOnly?: boolean;
   sort: SortOption;
   searchQuery?: string;
 }

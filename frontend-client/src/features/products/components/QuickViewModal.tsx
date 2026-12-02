@@ -50,7 +50,11 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
             className="w-full h-full object-cover"
           />
           <div className="absolute top-4 left-4">
-            <AvailabilityBadge availability={product.availability} size="md" />
+            <AvailabilityBadge
+              fulfilmentType={product.fulfilmentType}
+              customisationAvailable={product.customisationAvailable}
+              size="md"
+            />
           </div>
         </div>
 
@@ -120,26 +124,33 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
             </div>
           )}
 
-          {/* Availability notes */}
+          {/* Fulfilment & customisation notes */}
           <div className="mt-auto pt-4 border-t border-border flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-[11px] text-text-secondary">
-              {product.availability === 'Ready to Ship' && (
-                <>
+            <div className="flex flex-col gap-2 text-[11px] text-text-secondary">
+              {product.fulfilmentType === 'ready_to_ship' && (
+                <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                  <span>Available in ready stock. Dispatched promptly.</span>
-                </>
+                  <span>Ready to ship.</span>
+                </div>
               )}
-              {product.availability === 'Made to Order' && (
-                <>
+              {product.fulfilmentType === 'made_to_order' && (
+                <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                  <span>Manufactured specifically upon placement of order.</span>
-                </>
+                  <span>
+                    Manufactured upon placement of order.
+                    {product.productionTime ? ` Production time: ${product.productionTime}.` : ''}
+                  </span>
+                </div>
               )}
-              {product.availability === 'Customisable' && (
-                <>
-                  <ShieldCheck className="w-4 h-4 text-primary flex-shrink-0" />
-                  <span>Personalised to your exact size, metal purity, or design specs.</span>
-                </>
+              {product.customisationAvailable && (
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                  <span>
+                    {product.customisationDetails
+                      ? product.customisationDetails
+                      : 'Customisation available.'}
+                  </span>
+                </div>
               )}
             </div>
 

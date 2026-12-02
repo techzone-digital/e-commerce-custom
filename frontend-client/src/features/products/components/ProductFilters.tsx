@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import {
   CategoryReference,
   ProductMaterial,
-  ProductAvailability,
+  FulfilmentType,
 } from '../types/product.types';
 import { MOCK_PRODUCTS } from '../data/mockProducts';
 
@@ -25,8 +25,10 @@ interface ProductFiltersProps {
   categories?: CategoryReference[];
   selectedMaterials: ProductMaterial[];
   onToggleMaterial: (material: ProductMaterial) => void;
-  selectedAvailabilities: ProductAvailability[];
-  onToggleAvailability: (avail: ProductAvailability) => void;
+  selectedFulfilmentTypes: FulfilmentType[];
+  onToggleFulfilmentType: (type: FulfilmentType) => void;
+  customisableOnly: boolean;
+  onToggleCustomisableOnly: () => void;
   minPrice: number;
   maxPrice: number;
   priceRange: [number, number];
@@ -37,10 +39,9 @@ interface ProductFiltersProps {
 }
 
 const ALL_MATERIALS: ProductMaterial[] = ['Gold', 'Silver', 'Spadika'];
-const ALL_AVAILABILITIES: ProductAvailability[] = [
-  'Ready to Ship',
-  'Made to Order',
-  'Customisable',
+const ALL_FULFILMENT_TYPES: { value: FulfilmentType; label: string }[] = [
+  { value: 'ready_to_ship', label: 'Ready to Ship' },
+  { value: 'made_to_order', label: 'Made to Order' },
 ];
 
 const FilterSectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -57,8 +58,10 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
   categories = DEFAULT_CATEGORIES,
   selectedMaterials,
   onToggleMaterial,
-  selectedAvailabilities,
-  onToggleAvailability,
+  selectedFulfilmentTypes,
+  onToggleFulfilmentType,
+  customisableOnly,
+  onToggleCustomisableOnly,
   minPrice,
   maxPrice,
   priceRange,
@@ -199,15 +202,15 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
 
       <Divider />
 
-      {/* 4. Availability Filter */}
+      {/* 4. Fulfilment Filter */}
       <div>
-        <FilterSectionLabel>Availability</FilterSectionLabel>
+        <FilterSectionLabel>Fulfilment</FilterSectionLabel>
         <div className="space-y-1">
-          {ALL_AVAILABILITIES.map((avail) => {
-            const isChecked = selectedAvailabilities.includes(avail);
+          {ALL_FULFILMENT_TYPES.map(({ value, label }) => {
+            const isChecked = selectedFulfilmentTypes.includes(value);
             return (
               <label
-                key={avail}
+                key={value}
                 className="flex items-center gap-3 py-1.5 cursor-pointer select-none group"
               >
                 <span
@@ -226,17 +229,52 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                 <input
                   type="checkbox"
                   checked={isChecked}
-                  onChange={() => onToggleAvailability(avail)}
+                  onChange={() => onToggleFulfilmentType(value)}
                   className="sr-only"
                 />
                 <span className={`text-xs tracking-wide transition-colors duration-150 ${
                   isChecked ? 'text-text-main' : 'text-text-secondary group-hover:text-text-main'
                 }`}>
-                  {avail}
+                  {label}
                 </span>
               </label>
             );
           })}
+        </div>
+      </div>
+
+      <Divider />
+
+      {/* 5. Customisation Filter */}
+      <div>
+        <FilterSectionLabel>Customisation</FilterSectionLabel>
+        <div className="space-y-1">
+          <label className="flex items-center gap-3 py-1.5 cursor-pointer select-none group">
+            <span
+              className={`w-4 h-4 flex-shrink-0 border flex items-center justify-center transition-all duration-150 ${
+                customisableOnly
+                  ? 'bg-primary border-primary'
+                  : 'border-border/80 group-hover:border-primary/50'
+              }`}
+            >
+              {customisableOnly && (
+                <svg className="w-2.5 h-2.5 text-white" viewBox="0 0 10 10" fill="none">
+                  <path d="M1.5 5l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </span>
+            <input
+              type="checkbox"
+              checked={customisableOnly}
+              onChange={onToggleCustomisableOnly}
+              className="sr-only"
+            />
+            <span className={`text-xs tracking-wide transition-colors duration-150 ${
+              customisableOnly ? 'text-text-main' : 'text-text-secondary group-hover:text-text-main'
+            }`}>
+              Customisable Only
+            </span>
+          </label>
         </div>
       </div>
     </div>

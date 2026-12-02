@@ -1,67 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-
-const CATEGORIES = [
-  {
-    id: 'cat-rings',
-    name: 'Rings',
-    description: 'Handcrafted temple & gemstone bands',
-    image:
-      'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=600&q=80&auto=format&fit=crop',
-    to: '/shop?category=cat-rings',
-  },
-  {
-    id: 'cat-chains',
-    name: 'Chains',
-    description: 'Lustrous linked elegance',
-    image:
-      'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&q=80&auto=format&fit=crop',
-    to: '/shop?category=cat-chains',
-  },
-  {
-    id: 'cat-bangles',
-    name: 'Bangles',
-    description: 'Traditional wrist adornments',
-    image:
-      'https://images.unsplash.com/photo-1590179068383-b9c69aacebd3?w=600&q=80&auto=format&fit=crop',
-    to: '/shop?category=cat-bangles',
-  },
-  {
-    id: 'cat-malas',
-    name: 'Malas',
-    description: 'Sacred crystal garlands',
-    image:
-      'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=600&q=80&auto=format&fit=crop',
-    to: '/shop?category=cat-malas',
-  },
-  {
-    id: 'cat-earrings',
-    name: 'Earrings',
-    description: 'Artisanal jhumkas & drops',
-    image:
-      'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=600&q=80&auto=format&fit=crop',
-    to: '/shop?category=cat-earrings',
-  },
-  {
-    id: 'cat-necklaces',
-    name: 'Necklaces',
-    description: 'Regal chokers & haars',
-    image:
-      'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80&auto=format&fit=crop',
-    to: '/shop?category=cat-necklaces',
-  },
-  {
-    id: 'cat-bracelets',
-    name: 'Bracelets',
-    description: 'Refined cuffs & charm links',
-    image:
-      'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=600&q=80&auto=format&fit=crop',
-    to: '/shop?category=cat-bracelets',
-  },
-];
+import { MOCK_CATEGORIES } from '../../../features/categories/data/mockCategories';
 
 export const CategorySection: React.FC = () => {
+  const activeCategories = MOCK_CATEGORIES.filter(
+    (cat) => cat.status === 'active'
+  );
+
   return (
     <section
       id="categories"
@@ -94,7 +40,7 @@ export const CategorySection: React.FC = () => {
         {/* Category Grid */}
         {/* Layout: 1 col on mobile, 2 on sm, 3 on md, 5 on lg+ using scroll on small screens */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
-          {CATEGORIES.map((cat) => (
+          {activeCategories.map((cat) => (
             <Link
               key={cat.id}
               to={cat.to}

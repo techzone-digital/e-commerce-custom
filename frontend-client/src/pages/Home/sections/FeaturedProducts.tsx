@@ -1,98 +1,24 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ArrowRight } from 'lucide-react';
+import { MOCK_PRODUCTS } from '../../../features/products/data/mockProducts';
+import { Product } from '../../../features/products/types/product.types';
 
-// Sample product data — UI only, no backend connection
-const SAMPLE_PRODUCTS = [
-  {
-    id: 'p1',
-    name: 'Antique Temple Ring',
-    categoryId: 'cat-rings',
-    categoryName: 'Rings',
-    price: '₹ — Sample Price',
-    image:
-      'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=600&q=80&auto=format&fit=crop',
-    badge: 'New',
-  },
-  {
-    id: 'p2',
-    name: 'Spadika Crystal Mala',
-    categoryId: 'cat-malas',
-    categoryName: 'Malas',
-    price: '₹ — Sample Price',
-    image:
-      'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=600&q=80&auto=format&fit=crop',
-    badge: 'Bestseller',
-  },
-  {
-    id: 'p3',
-    name: 'Sterling Silver Bangle Set',
-    categoryId: 'cat-bangles',
-    categoryName: 'Bangles',
-    price: '₹ — Sample Price',
-    image:
-      'https://images.unsplash.com/photo-1590179068383-b9c69aacebd3?w=600&q=80&auto=format&fit=crop',
-    badge: null,
-  },
-  {
-    id: 'p4',
-    name: 'Rope-Link Gold Chain',
-    categoryId: 'cat-chains',
-    categoryName: 'Chains',
-    price: '₹ — Sample Price',
-    image:
-      'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=1200&q=80',
-    badge: 'Limited',
-  },
-  {
-    id: 'p5',
-    name: 'Oxidised Silver Earrings',
-    categoryId: 'cat-earrings',
-    categoryName: 'Earrings',
-    price: '₹ — Sample Price',
-    image:
-      'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=600&q=80&auto=format&fit=crop',
-    badge: null,
-  },
-  {
-    id: 'p6',
-    name: 'Carved Gold Kada',
-    categoryId: 'cat-bangles',
-    categoryName: 'Bangles',
-    price: '₹ — Sample Price',
-    image:
-      'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=600&q=80&auto=format&fit=crop',
-    badge: 'New',
-  },
-  {
-    id: 'p7',
-    name: 'Diamond-Cut Silver Ring',
-    categoryId: 'cat-rings',
-    categoryName: 'Rings',
-    price: '₹ — Sample Price',
-    image:
-      'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80&auto=format&fit=crop',
-    badge: null,
-  },
-  {
-    id: 'p8',
-    name: 'Layered Gold Necklace',
-    categoryId: 'cat-necklaces',
-    categoryName: 'Necklaces',
-    price: '₹ — Sample Price',
-    image:
-      'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&q=80&auto=format&fit=crop',
-    badge: 'Bestseller',
-  },
-];
+const formatPrice = (price: number): string =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(price);
 
 interface ProductCardProps {
-  product: (typeof SAMPLE_PRODUCTS)[number];
+  product: Product;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const [wishlistActive, setWishlistActive] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const badge = product.isNew ? 'New' : product.isFeatured ? 'Featured' : null;
 
   return (
     <article className="group bg-surface border border-border rounded-xl overflow-hidden transition-shadow duration-300 hover:shadow-lg flex flex-col">
@@ -114,9 +40,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         )}
 
         {/* Badge */}
-        {product.badge && (
+        {badge && (
           <span className="absolute top-3 left-3 text-[10px] uppercase tracking-wider font-semibold bg-primary text-surface px-2.5 py-1 rounded-full">
-            {product.badge}
+            {badge}
           </span>
         )}
 
@@ -157,12 +83,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         <h3 className="font-serif text-base text-text-main leading-snug mb-2 flex-1">
           {product.name}
         </h3>
-        {/* Price — clearly marked as sample UI content */}
-        <p
-          className="text-xs text-text-secondary/60 italic font-sans"
-          aria-label="Sample price — not actual pricing"
-        >
-          {product.price}
+        {/* Price */}
+        <p className="text-xs text-text-secondary font-sans font-medium">
+          {formatPrice(product.price)}
         </p>
       </div>
     </article>
@@ -170,6 +93,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 };
 
 export const FeaturedProducts: React.FC = () => {
+  const featuredProducts = MOCK_PRODUCTS.filter(
+    (product) => product.status === 'Active' && product.isFeatured === true
+  );
+
   return (
     <section
       className="py-16 md:py-20 lg:py-24 bg-bg transition-colors duration-200"
@@ -201,7 +128,7 @@ export const FeaturedProducts: React.FC = () => {
         {/* Product Grid */}
         {/* 1 col on xs, 2 on sm, 3 on md, 4 on lg+ */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 lg:gap-6">
-          {SAMPLE_PRODUCTS.map((product) => (
+          {featuredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>

@@ -1,17 +1,14 @@
 import React from 'react';
 import { CategoryReference } from '../types/product.types';
-import { MOCK_PRODUCTS } from '../data/mockProducts';
+import { MOCK_CATEGORIES } from '../../categories/data/mockCategories';
 
 const DEFAULT_CATEGORIES: CategoryReference[] = [
   { id: 'all', name: 'All Jewellery' },
-  ...Array.from(
-    MOCK_PRODUCTS.reduce((map, p) => {
-      if (!map.has(p.categoryId)) {
-        map.set(p.categoryId, { id: p.categoryId, name: p.categoryName ?? p.categoryId });
-      }
-      return map;
-    }, new Map<string, CategoryReference>()).values()
-  ),
+  ...MOCK_CATEGORIES.filter((c) => c.status === 'active').map((c) => ({
+    id: c.id,
+    name: c.name,
+    status: c.status,
+  })),
 ];
 
 interface CategoryTabsProps {
@@ -27,13 +24,17 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({
   categories = DEFAULT_CATEGORIES,
   productCountPerCategory,
 }) => {
+  const visibleCategories = categories.filter(
+    (category) => category.id === 'all' || category.status === 'active'
+  );
+
   return (
     <nav
       aria-label="Jewellery Categories"
       className="w-full overflow-x-auto scrollbar-none border-b border-border/60"
     >
       <div className="flex items-stretch min-w-max">
-        {categories.map((category) => {
+        {visibleCategories.map((category) => {
           const isActive = activeCategory === category.id;
           const count = productCountPerCategory?.[category.id];
 

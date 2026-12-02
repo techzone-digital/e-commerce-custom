@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, CheckCircle, ShieldCheck } from 'lucide-react';
+import { X, CheckCircle, ShieldCheck, Sparkles } from 'lucide-react';
 import { Product } from '../types/product.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
 
@@ -50,7 +50,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
             className="w-full h-full object-cover"
           />
           <div className="absolute top-4 left-4">
-            <AvailabilityBadge availability={product.availability} size="md" />
+            <AvailabilityBadge fulfilmentType={product.fulfilmentType} size="md" />
           </div>
         </div>
 
@@ -122,18 +122,27 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
 
           {/* Availability notes */}
           <div className="mt-auto pt-4 border-t border-border flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-[11px] text-text-secondary">
-              {product.availability === 'Ready to Ship' && (
-                <>
+            <div className="flex flex-col gap-1.5 text-[11px] text-text-secondary">
+              {product.fulfilmentType === 'ready_to_ship' && (
+                <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
                   <span>Available in ready stock. Dispatched promptly.</span>
-                </>
+                </div>
               )}
-              {product.availability === 'Customisable' && (
-                <>
+              {product.fulfilmentType === 'made_to_order' && (
+                <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-primary flex-shrink-0" />
-                  <span>Personalised to your exact size, metal purity, or design specs.</span>
-                </>
+                  <span>
+                    Made to order
+                    {product.productionTime ? ` (${product.productionTime})` : ''}.
+                  </span>
+                </div>
+              )}
+              {product.customisationAvailable && product.customisationDetails && (
+                <div className="flex items-start gap-2">
+                  <Sparkles className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                  <span>Customisation: {product.customisationDetails}</span>
+                </div>
               )}
             </div>
 

@@ -8,6 +8,8 @@ export interface CategoryReference {
 
 export type ProductMaterial = 'Gold' | 'Silver' | 'Spadika';
 
+export type FulfilmentType = 'ready_to_ship' | 'made_to_order';
+
 export type ProductAvailability = 'Ready to Ship' | 'Customisable';
 
 export type ProductStatus = 'Active' | 'Inactive' | 'Draft';
@@ -30,6 +32,10 @@ export interface Product {
   image: string;
   secondaryImage?: string;
   availability: ProductAvailability;
+  fulfilmentType?: FulfilmentType;
+  productionTime?: string | null;
+  customisationAvailable?: boolean;
+  customisationDetails?: string | null;
   status: ProductStatus;
   stockQuantity: number | null;
   isNew?: boolean;

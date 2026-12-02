@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Upload, Trash2, Image as ImageIcon } from 'lucide-react';
 import {
+  FulfilmentType,
   Product,
-  ProductAvailability,
   ProductCategory,
   ProductMaterial,
   ProductStatus,
@@ -26,6 +26,8 @@ interface FormErrors {
   mrp?: string;
   price?: string;
   stockQuantity?: string;
+  productionTime?: string;
+  customisationDetails?: string;
   image?: string;
   secondaryImage?: string;
 }
@@ -93,9 +95,12 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [mrp, setMrp] = useState('');
   const [price, setPrice] = useState('');
   const [specValues, setSpecValues] = useState<Record<string, string>>({});
-  const [availability, setAvailability] =
-    useState<ProductAvailability>('Ready to Ship');
+  const [fulfilmentType, setFulfilmentType] =
+    useState<FulfilmentType>('ready_to_ship');
   const [stockQuantity, setStockQuantity] = useState('');
+  const [productionTime, setProductionTime] = useState('');
+  const [customisationAvailable, setCustomisationAvailable] = useState(false);
+  const [customisationDetails, setCustomisationDetails] = useState('');
   const [status, setStatus] = useState<ProductStatus>('Draft');
   const [imagePreview, setImagePreview] = useState('');
   const [secondaryImagePreview, setSecondaryImagePreview] = useState('');
@@ -127,12 +132,18 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         }
         setSpecValues(nextSpecValues);
 
-        setAvailability(editingProduct.availability);
+        setFulfilmentType(editingProduct.fulfilmentType ?? 'ready_to_ship');
         setStockQuantity(
           editingProduct.stockQuantity !== null
             ? String(editingProduct.stockQuantity)
             : ''
         );
+        setProductionTime(editingProduct.productionTime ?? '');
+        setCustomisationAvailable(
+          editingProduct.customisationAvailable ??
+            editingProduct.availability === 'Customisable'
+        );
+        setCustomisationDetails(editingProduct.customisationDetails ?? '');
         setStatus(editingProduct.status);
         setImagePreview(editingProduct.image);
         setSecondaryImagePreview(editingProduct.secondaryImage ?? '');
@@ -145,8 +156,11 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setMrp('');
         setPrice('');
         setSpecValues({});
-        setAvailability('Ready to Ship');
+        setFulfilmentType('ready_to_ship');
         setStockQuantity('');
+        setProductionTime('');
+        setCustomisationAvailable(false);
+        setCustomisationDetails('');
         setStatus('Draft');
         setImagePreview('');
         setSecondaryImagePreview('');
@@ -221,11 +235,22 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     }
   };
 
-  const handleAvailabilityChange = (nextAvailability: ProductAvailability) => {
-    setAvailability(nextAvailability);
-    if (nextAvailability === 'Customisable') {
+  const handleFulfilmentTypeChange = (nextFulfilmentType: FulfilmentType) => {
+    setFulfilmentType(nextFulfilmentType);
+    if (nextFulfilmentType === 'made_to_order') {
       setStockQuantity('');
       setErrors((prev) => ({ ...prev, stockQuantity: undefined }));
+    } else {
+      setProductionTime('');
+      setErrors((prev) => ({ ...prev, productionTime: undefined }));
+    }
+  };
+
+  const handleCustomisationAvailableChange = (nextValue: boolean) => {
+    setCustomisationAvailable(nextValue);
+    if (!nextValue) {
+      setCustomisationDetails('');
+      setErrors((prev) => ({ ...prev, customisationDetails: undefined }));
     }
   };
 
@@ -282,23 +307,26 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       nextErrors.mrp = 'MRP must be greater than or equal to Selling Price.';
     }
 
-    if (availability === 'Ready to Ship') {
+    if (fulfilmentType === 'ready_to_ship') {
       const trimmedStock = stockQuantity.trim();
-      const shouldValidateStock =
-        !isEditing || editingProduct?.stockQuantity !== null || trimmedStock !== '';
-
-      if (shouldValidateStock) {
-        const parsedStock = Number(trimmedStock);
-        if (
-          !trimmedStock ||
-          Number.isNaN(parsedStock) ||
-          !Number.isInteger(parsedStock) ||
-          parsedStock < 0
-        ) {
-          nextErrors.stockQuantity =
-            'Stock quantity must be a non-negative whole number.';
-        }
+      const parsedStock = Number(trimmedStock);
+      if (
+        !trimmedStock ||
+        Number.isNaN(parsedStock) ||
+        !Number.isInteger(parsedStock) ||
+        parsedStock < 0
+      ) {
+        nextErrors.stockQuantity =
+          'Stock quantity must be a non-negative whole number.';
       }
+    } else if (!productionTime.trim()) {
+      nextErrors.productionTime =
+        'Production time is required for Made to Order products.';
+    }
+
+    if (customisationAvailable && !customisationDetails.trim()) {
+      nextErrors.customisationDetails =
+        'Customisation details are required when customisation is available.';
     }
 
     if (!imagePreview.trim()) {
@@ -313,7 +341,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     e.preventDefault();
     if (!validate()) return;
 
-    const activeSpecFields = CATEGORY_SPEC_FIELDS[category];
+    const activeSpecFields = CATEGORY_SPEC_FIELDS[category] ?? DEFAULT_SPEC_FIELDS;
     const cleanedSpecs: Record<string, string> = {};
     for (const field of activeSpecFields) {
       const val = (specValues[field.key] ?? '').trim();
@@ -334,14 +362,20 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       price: Number(price),
       image: imagePreview,
       secondaryImage: secondaryImagePreview || undefined,
-      availability,
+      availability:
+        fulfilmentType === 'ready_to_ship' ? 'Ready to Ship' : 'Customisable',
+      fulfilmentType,
       status,
       stockQuantity:
-        availability === 'Ready to Ship'
-          ? stockQuantity.trim()
-            ? Number(stockQuantity.trim())
-            : null
+        fulfilmentType === 'ready_to_ship'
+          ? Number(stockQuantity.trim())
           : null,
+      productionTime:
+        fulfilmentType === 'made_to_order' ? productionTime.trim() : null,
+      customisationAvailable,
+      customisationDetails: customisationAvailable
+        ? customisationDetails.trim()
+        : null,
       description: description.trim() || undefined,
       specifications:
         Object.keys(cleanedSpecs).length > 0 ? cleanedSpecs : undefined,
@@ -355,7 +389,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     onClose();
   };
 
-  const currentSpecFields = CATEGORY_SPEC_FIELDS[category];
+  const currentSpecFields = CATEGORY_SPEC_FIELDS[category] ?? DEFAULT_SPEC_FIELDS;
 
   return (
     <div
@@ -592,54 +626,118 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                   Fulfilment Type <span className="text-red-500">*</span>
                 </label>
                 <select
-                  value={availability}
+                  value={fulfilmentType}
                   onChange={(e) =>
-                    handleAvailabilityChange(
-                      e.target.value as ProductAvailability
+                    handleFulfilmentTypeChange(
+                      e.target.value as FulfilmentType
                     )
                   }
                   className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
                 >
-                  <option value="Ready to Ship">Ready to Ship</option>
-                  <option value="Customisable">Customisable</option>
+                  <option value="ready_to_ship">Ready to Ship</option>
+                  <option value="made_to_order">Made to Order</option>
                 </select>
               </div>
 
+              {fulfilmentType === 'ready_to_ship' ? (
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    Stock Quantity <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={stockQuantity}
+                    onChange={(e) => {
+                      setStockQuantity(e.target.value);
+                      if (errors.stockQuantity) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          stockQuantity: undefined,
+                        }));
+                      }
+                    }}
+                    placeholder="e.g., 10"
+                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                  />
+                  {errors.stockQuantity && (
+                    <p className="text-[11px] text-red-500 mt-1">
+                      {errors.stockQuantity}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    Production Time <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={productionTime}
+                    onChange={(e) => {
+                      setProductionTime(e.target.value);
+                      if (errors.productionTime) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          productionTime: undefined,
+                        }));
+                      }
+                    }}
+                    placeholder="e.g., 7–10 days"
+                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                  />
+                  {errors.productionTime && (
+                    <p className="text-[11px] text-red-500 mt-1">
+                      {errors.productionTime}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-medium text-text-main mb-1.5">
-                  Stock Quantity{' '}
-                  {availability === 'Ready to Ship' && (
-                    <span className="text-red-500">*</span>
-                  )}
+                  Customisation Available <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  disabled={availability === 'Customisable'}
-                  value={availability === 'Customisable' ? '' : stockQuantity}
-                  onChange={(e) => {
-                    setStockQuantity(e.target.value);
-                    if (errors.stockQuantity) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        stockQuantity: undefined,
-                      }));
-                    }
-                  }}
-                  placeholder={
-                    availability === 'Customisable'
-                      ? 'Not applicable'
-                      : 'e.g., 10'
+                <select
+                  value={customisationAvailable ? 'yes' : 'no'}
+                  onChange={(e) =>
+                    handleCustomisationAvailableChange(e.target.value === 'yes')
                   }
-                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                />
-                {errors.stockQuantity && (
-                  <p className="text-[11px] text-red-500 mt-1">
-                    {errors.stockQuantity}
-                  </p>
-                )}
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+                >
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                </select>
               </div>
+
+              {customisationAvailable && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    Customisation Details <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={customisationDetails}
+                    onChange={(e) => {
+                      setCustomisationDetails(e.target.value);
+                      if (errors.customisationDetails) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          customisationDetails: undefined,
+                        }));
+                      }
+                    }}
+                    placeholder="Describe available customisation options (e.g., ring size, chain length, engraving)..."
+                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors resize-none"
+                  />
+                  {errors.customisationDetails && (
+                    <p className="text-[11px] text-red-500 mt-1">
+                      {errors.customisationDetails}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

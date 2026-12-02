@@ -23,6 +23,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 3450,
     image: 'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: true,
@@ -45,6 +47,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 5200,
     image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: false,
@@ -67,6 +71,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 6800,
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: true,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: true,
@@ -91,6 +97,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 2850,
     image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: true,
@@ -112,6 +120,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 8400,
     image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: false,
@@ -133,6 +143,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 4600,
     image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: true,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: false,
@@ -156,6 +168,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 38500,
     image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: true,
@@ -177,6 +191,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 29800,
     image: 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: true,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: false,
@@ -198,6 +214,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 49500,
     image: 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: true,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: true,
@@ -222,6 +240,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 74500,
     image: 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=1200&q=80',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: true,
@@ -243,6 +263,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 58000,
     image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: false,
@@ -264,6 +286,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 64000,
     image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: true,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: false,
@@ -287,6 +311,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 88500,
     image: 'https://images.unsplash.com/photo-1590179068383-b9c69aacebd3?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: true,
@@ -308,6 +334,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 7200,
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&q=80&auto=format&fit=crop',
     availability: 'Ready to Ship',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: false,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: false,
@@ -329,6 +357,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 104000,
     image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=800&q=80&auto=format&fit=crop',
     availability: 'Customisable',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: true,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: true,
@@ -351,6 +381,8 @@ export const MOCK_PRODUCTS: Product[] = [
     price: 142000,
     image: 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=1200&q=80',
     availability: 'Customisable',
+    fulfilmentType: 'ready_to_ship',
+    customisationAvailable: true,
     status: 'Active', // demo-only value
     stockQuantity: null,
     isFeatured: false,

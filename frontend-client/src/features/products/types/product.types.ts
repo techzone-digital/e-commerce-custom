@@ -1,9 +1,14 @@
 export type ProductCategory = string;
 
+export type ProductStatus = 'Active' | 'Inactive' | 'Draft';
+
+export type CategoryStatus = 'active' | 'inactive';
+
 export interface CategoryReference {
   id: string;
   name: string;
   slug?: string;
+  status?: CategoryStatus;
 }
 
 export type ProductMaterial = 'Gold' | 'Silver' | 'Spadika';
@@ -26,6 +31,7 @@ export interface Product {
   image: string;
   secondaryImage?: string;
   availability: ProductAvailability;
+  status?: ProductStatus;
   isNew?: boolean;
   isFeatured?: boolean;
   rating?: number;

@@ -142,7 +142,14 @@ export const ShopPage: React.FC = () => {
       if (selectedMaterials.length > 0 && !selectedMaterials.includes(product.material)) {
         return false;
       }
-      if (selectedAvailabilities.length > 0 && !selectedAvailabilities.includes(product.availability)) {
+      if (
+        selectedAvailabilities.length > 0 &&
+        !selectedAvailabilities.some((avail) =>
+          avail === 'Ready to Ship'
+            ? product.fulfilmentType === 'ready_to_ship'
+            : product.customisationAvailable === true
+        )
+      ) {
         return false;
       }
       if (product.price < priceRange[0] || product.price > priceRange[1]) {

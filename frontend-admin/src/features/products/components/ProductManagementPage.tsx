@@ -12,8 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FulfilmentType,
   Product,
-  ProductAvailability,
   ProductCategory,
   ProductStatus,
 } from '../types/product.types';
@@ -33,7 +33,7 @@ export const ProductManagementPage: React.FC = () => {
     'All' | Exclude<ProductCategory, 'All Jewellery'>
   >('All');
   const [selectedFulfilment, setSelectedFulfilment] = useState<
-    'All' | ProductAvailability
+    'All' | FulfilmentType
   >('All');
   const [selectedStatus, setSelectedStatus] = useState<'All' | ProductStatus>(
     'All'
@@ -77,7 +77,7 @@ export const ProductManagementPage: React.FC = () => {
 
       const matchesFulfilment =
         selectedFulfilment === 'All' ||
-        product.availability === selectedFulfilment;
+        product.fulfilmentType === selectedFulfilment;
 
       const matchesStatus =
         selectedStatus === 'All' || product.status === selectedStatus;
@@ -308,15 +308,15 @@ export const ProductManagementPage: React.FC = () => {
               value={selectedFulfilment}
               onChange={(e) =>
                 setSelectedFulfilment(
-                  e.target.value as 'All' | ProductAvailability
+                  e.target.value as 'All' | FulfilmentType
                 )
               }
               aria-label="Filter by fulfilment type"
               className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
             >
               <option value="All">All Fulfilment Types</option>
-              <option value="Ready to Ship">Ready to Ship</option>
-              <option value="Customisable">Customisable</option>
+              <option value="ready_to_ship">Ready to Ship</option>
+              <option value="made_to_order">Made to Order</option>
             </select>
 
             <select
@@ -426,7 +426,14 @@ export const ProductManagementPage: React.FC = () => {
                       {formatPrice(product.price)}
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <AvailabilityBadge availability={product.availability} size="sm" />
+                      <div className="flex flex-col items-start gap-1">
+                        <AvailabilityBadge fulfilmentType={product.fulfilmentType} size="sm" />
+                        {product.customisationAvailable && (
+                          <span className="text-[10px] text-primary font-medium">
+                            Customisable
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 text-text-secondary whitespace-nowrap">
                       {product.stockQuantity === null ? '—' : product.stockQuantity}
@@ -546,7 +553,12 @@ export const ProductManagementPage: React.FC = () => {
                   <span className="text-[10px] uppercase tracking-wider text-text-secondary block mb-1">
                     Fulfilment
                   </span>
-                  <AvailabilityBadge availability={product.availability} size="sm" />
+                  <AvailabilityBadge fulfilmentType={product.fulfilmentType} size="sm" />
+                  {product.customisationAvailable && (
+                    <span className="text-[10px] text-primary font-medium block mt-1">
+                      Customisable
+                    </span>
+                  )}
                 </div>
               </div>
 

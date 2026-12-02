@@ -33,6 +33,11 @@ const categorySchema = new Schema<ICategoryDocument>(
       trim: true,
       default: '',
     },
+    imagePublicId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     productCount: {
       type: Number,
       default: 0,

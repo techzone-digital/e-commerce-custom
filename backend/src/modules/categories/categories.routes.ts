@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
+import { uploadSingleImage } from '../../middleware/upload.middleware.js';
 import { ROLES } from '../../constants/roles.js';
 import {
   categoryIdParamSchema,
@@ -13,6 +14,7 @@ import {
   getAllCategories,
   getCategoryById,
   updateCategory,
+  uploadCategoryImage,
 } from './categories.controller.js';
 
 export const adminCategoryRoutes = Router();
@@ -25,3 +27,9 @@ adminCategoryRoutes.get('/', getAllCategories);
 adminCategoryRoutes.get('/:id', validate(categoryIdParamSchema), getCategoryById);
 adminCategoryRoutes.patch('/:id', validate(updateCategorySchema), updateCategory);
 adminCategoryRoutes.delete('/:id', validate(categoryIdParamSchema), deleteCategory);
+adminCategoryRoutes.post(
+  '/:id/image',
+  validate(categoryIdParamSchema),
+  uploadSingleImage('image'),
+  uploadCategoryImage
+);

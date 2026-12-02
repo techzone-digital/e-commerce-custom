@@ -7,6 +7,7 @@ export interface ICategory {
   slug: string;
   description: string;
   image: string;
+  imagePublicId?: string;
   productCount: number;
   displayOrder: number;
   status: CategoryStatus;
@@ -24,6 +25,7 @@ export interface CategoryResponse {
   slug: string;
   description: string;
   image: string;
+  imagePublicId?: string;
   productCount: number;
   displayOrder: number;
   status: CategoryStatus;

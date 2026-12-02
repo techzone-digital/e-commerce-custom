@@ -7,6 +7,7 @@ import {
   UpdateCategoryDTO,
 } from './categories.types.js';
 import { AppError } from '../../utils/appError.js';
+import { deleteImage, uploadImage } from '../../services/image.service.js';
 
 const toCategoryResponse = (doc: ICategoryDocument): CategoryResponse => ({
   id: doc._id.toString(),
@@ -14,6 +15,7 @@ const toCategoryResponse = (doc: ICategoryDocument): CategoryResponse => ({
   slug: doc.slug,
   description: doc.description,
   image: doc.image,
+  imagePublicId: doc.imagePublicId ?? '',
   productCount: doc.productCount,
   displayOrder: doc.displayOrder,
   status: doc.status,
@@ -134,4 +136,53 @@ export const deleteCategory = async (id: string): Promise<void> => {
   if (!category) {
     throw new AppError('Category not found.', 404);
   }
+
+  if (category.imagePublicId) {
+    try {
+      await deleteImage(category.imagePublicId);
+    } catch (cleanupError) {
+      console.warn('[Category] Failed to delete category image from Cloudinary:', cleanupError);
+    }
+  }
+};
+
+export const uploadCategoryImage = async (
+  id: string,
+  file: Express.Multer.File
+): Promise<CategoryResponse> => {
+  assertValidObjectId(id);
+
+  const category = await Category.findById(id);
+  if (!category) {
+    throw new AppError('Category not found.', 404);
+  }
+
+  const oldPublicId = category.imagePublicId;
+  const uploaded = await uploadImage(file.buffer, {
+    folder: 'shivam-crafts/categories',
+    mimeType: file.mimetype,
+  });
+
+  try {
+    category.image = uploaded.url;
+    category.imagePublicId = uploaded.publicId;
+    await category.save();
+  } catch (dbError) {
+    try {
+      await deleteImage(uploaded.publicId);
+    } catch (cleanupError) {
+      console.warn('[Category] Failed to clean up newly uploaded image after DB error:', cleanupError);
+    }
+    throw dbError;
+  }
+
+  if (oldPublicId && oldPublicId !== uploaded.publicId) {
+    try {
+      await deleteImage(oldPublicId);
+    } catch (cleanupError) {
+      console.warn('[Category] Failed to delete old Cloudinary image:', cleanupError);
+    }
+  }
+
+  return toCategoryResponse(category);
 };

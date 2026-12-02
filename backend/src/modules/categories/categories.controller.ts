@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler.js';
+import { AppError } from '../../utils/appError.js';
 import * as categoriesService from './categories.service.js';
 import { CreateCategoryInput, UpdateCategoryInput } from './categories.validation.js';
 
@@ -79,6 +80,26 @@ export const deleteCategory = asyncHandler(
     res.status(200).json({
       success: true,
       message: 'Category deleted successfully.',
+    });
+  }
+);
+
+/**
+ * Upload or replace a category image (Admin / Superadmin)
+ * Route: POST /api/v1/admin/categories/:id/image
+ */
+export const uploadCategoryImage = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    if (!req.file) {
+      throw new AppError('Image file is required.', 400);
+    }
+
+    const category = await categoriesService.uploadCategoryImage(req.params.id, req.file);
+
+    res.status(200).json({
+      success: true,
+      message: 'Category image uploaded successfully.',
+      data: { category },
     });
   }
 );

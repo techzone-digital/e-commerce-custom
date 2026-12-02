@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { X, RotateCcw } from 'lucide-react';
 import {
   ProductMaterial,
-  ProductAvailability,
+  FulfilmentType,
 } from '../types/product.types';
 import { ProductFilters } from './ProductFilters';
 
@@ -13,8 +13,10 @@ interface MobileFilterDrawerProps {
   onSelectCategory: (catId: string) => void;
   selectedMaterials: ProductMaterial[];
   onToggleMaterial: (mat: ProductMaterial) => void;
-  selectedAvailabilities: ProductAvailability[];
-  onToggleAvailability: (avail: ProductAvailability) => void;
+  selectedFulfilmentTypes: FulfilmentType[];
+  onToggleFulfilmentType: (type: FulfilmentType) => void;
+  customisableOnly: boolean;
+  onToggleCustomisableOnly: () => void;
   minPrice: number;
   maxPrice: number;
   priceRange: [number, number];
@@ -32,8 +34,10 @@ export const MobileFilterDrawer: React.FC<MobileFilterDrawerProps> = ({
   onSelectCategory,
   selectedMaterials,
   onToggleMaterial,
-  selectedAvailabilities,
-  onToggleAvailability,
+  selectedFulfilmentTypes,
+  onToggleFulfilmentType,
+  customisableOnly,
+  onToggleCustomisableOnly,
   minPrice,
   maxPrice,
   priceRange,
@@ -97,8 +101,10 @@ export const MobileFilterDrawer: React.FC<MobileFilterDrawerProps> = ({
             onSelectCategory={onSelectCategory}
             selectedMaterials={selectedMaterials}
             onToggleMaterial={onToggleMaterial}
-            selectedAvailabilities={selectedAvailabilities}
-            onToggleAvailability={onToggleAvailability}
+            selectedFulfilmentTypes={selectedFulfilmentTypes}
+            onToggleFulfilmentType={onToggleFulfilmentType}
+            customisableOnly={customisableOnly}
+            onToggleCustomisableOnly={onToggleCustomisableOnly}
             minPrice={minPrice}
             maxPrice={maxPrice}
             priceRange={priceRange}

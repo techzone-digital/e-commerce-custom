@@ -40,8 +40,8 @@ interface ProductFiltersProps {
 
 const ALL_MATERIALS: ProductMaterial[] = ['Gold', 'Silver', 'Spadika'];
 const ALL_FULFILMENT_TYPES: { value: FulfilmentType; label: string }[] = [
-  { value: 'ready_to_ship', label: 'Ready to Ship' },
-  { value: 'made_to_order', label: 'Made to Order' },
+  { value: 'Ready to Ship', label: 'Ready to Ship' },
+  { value: 'Made to Order', label: 'Made to Order' },
 ];
 
 const FilterSectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (

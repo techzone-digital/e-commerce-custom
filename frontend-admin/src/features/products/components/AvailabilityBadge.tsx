@@ -9,8 +9,8 @@ interface AvailabilityBadgeProps {
 
 /**
  * Visual badge displaying fulfilment type:
- * - ready_to_ship: Ready to Ship
- * - made_to_order: Made to Order
+ * - Ready to Ship
+ * - Made to Order
  */
 export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
   fulfilmentType,
@@ -23,20 +23,20 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
       : 'text-[10px] sm:text-[11px] px-2.5 py-1';
 
   const labelMap: Record<FulfilmentType, string> = {
-    ready_to_ship: 'Ready to Ship',
-    made_to_order: 'Made to Order',
+    'Ready to Ship': 'Ready to Ship',
+    'Made to Order': 'Made to Order',
   };
 
   const styleMap: Record<FulfilmentType, string> = {
-    ready_to_ship:
+    'Ready to Ship':
       'bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-500/40',
-    made_to_order:
+    'Made to Order':
       'bg-[#2c2217]/90 text-[#e6c98c] border border-primary/40 dark:bg-[#1a1712]/95 dark:text-[#f0d499] dark:border-primary/50',
   };
 
   const dotColor: Record<FulfilmentType, string> = {
-    ready_to_ship: 'bg-emerald-400',
-    made_to_order: 'bg-primary',
+    'Ready to Ship': 'bg-emerald-400',
+    'Made to Order': 'bg-primary',
   };
 
   const label = fulfilmentType ? labelMap[fulfilmentType] : 'Unassigned';

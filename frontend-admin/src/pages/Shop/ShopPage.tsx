@@ -4,7 +4,7 @@ import {
   Product,
   CategoryReference,
   ProductMaterial,
-  ProductAvailability,
+  FulfilmentType,
   SortOption,
 } from '../../features/products/types/product.types';
 import { MOCK_PRODUCTS } from '../../features/products/data/mockProducts';
@@ -23,7 +23,8 @@ export const ShopPage: React.FC = () => {
   // ── Filter & Sort State ───────────────────────────────────────────
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedMaterials, setSelectedMaterials] = useState<ProductMaterial[]>([]);
-  const [selectedAvailabilities, setSelectedAvailabilities] = useState<ProductAvailability[]>([]);
+  const [selectedFulfilmentTypes, setSelectedFulfilmentTypes] = useState<FulfilmentType[]>([]);
+  const [customisableOnly, setCustomisableOnly] = useState<boolean>(false);
   const [sort, setSort] = useState<SortOption>('featured');
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
@@ -94,16 +95,21 @@ export const ShopPage: React.FC = () => {
     );
   };
 
-  const handleToggleAvailability = (avail: ProductAvailability) => {
-    setSelectedAvailabilities((prev) =>
-      prev.includes(avail) ? prev.filter((a) => a !== avail) : [...prev, avail]
+  const handleToggleFulfilmentType = (type: FulfilmentType) => {
+    setSelectedFulfilmentTypes((prev) =>
+      prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
     );
+  };
+
+  const handleToggleCustomisableOnly = () => {
+    setCustomisableOnly((prev) => !prev);
   };
 
   const handleClearAllFilters = () => {
     handleSelectCategory('all');
     setSelectedMaterials([]);
-    setSelectedAvailabilities([]);
+    setSelectedFulfilmentTypes([]);
+    setCustomisableOnly(false);
     setPriceRange([absoluteMinPrice, absoluteMaxPrice]);
     setSort('featured');
   };
@@ -111,14 +117,16 @@ export const ShopPage: React.FC = () => {
   const hasActiveFilters =
     selectedCategory !== 'all' ||
     selectedMaterials.length > 0 ||
-    selectedAvailabilities.length > 0 ||
+    selectedFulfilmentTypes.length > 0 ||
+    customisableOnly ||
     priceRange[0] !== absoluteMinPrice ||
     priceRange[1] !== absoluteMaxPrice;
 
   const activeFilterCount =
     (selectedCategory !== 'all' ? 1 : 0) +
     selectedMaterials.length +
-    selectedAvailabilities.length +
+    selectedFulfilmentTypes.length +
+    (customisableOnly ? 1 : 0) +
     (priceRange[1] !== absoluteMaxPrice || priceRange[0] !== absoluteMinPrice ? 1 : 0);
 
   const handleToggleWishlist = (productId: string) => {
@@ -143,13 +151,12 @@ export const ShopPage: React.FC = () => {
         return false;
       }
       if (
-        selectedAvailabilities.length > 0 &&
-        !selectedAvailabilities.some((avail) =>
-          avail === 'Ready to Ship'
-            ? product.fulfilmentType === 'ready_to_ship'
-            : product.customisationAvailable === true
-        )
+        selectedFulfilmentTypes.length > 0 &&
+        !selectedFulfilmentTypes.includes(product.fulfilmentType)
       ) {
+        return false;
+      }
+      if (customisableOnly && !product.customisationAvailable) {
         return false;
       }
       if (product.price < priceRange[0] || product.price > priceRange[1]) {
@@ -169,7 +176,7 @@ export const ShopPage: React.FC = () => {
           return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
       }
     });
-  }, [selectedCategory, selectedMaterials, selectedAvailabilities, priceRange, sort]);
+  }, [selectedCategory, selectedMaterials, selectedFulfilmentTypes, customisableOnly, priceRange, sort]);
 
   return (
     <div className="bg-bg text-text-main min-h-screen">
@@ -200,8 +207,10 @@ export const ShopPage: React.FC = () => {
                 onSelectCategory={handleSelectCategory}
                 selectedMaterials={selectedMaterials}
                 onToggleMaterial={handleToggleMaterial}
-                selectedAvailabilities={selectedAvailabilities}
-                onToggleAvailability={handleToggleAvailability}
+                selectedFulfilmentTypes={selectedFulfilmentTypes}
+                onToggleFulfilmentType={handleToggleFulfilmentType}
+                customisableOnly={customisableOnly}
+                onToggleCustomisableOnly={handleToggleCustomisableOnly}
                 minPrice={absoluteMinPrice}
                 maxPrice={absoluteMaxPrice}
                 priceRange={priceRange}
@@ -257,17 +266,28 @@ export const ShopPage: React.FC = () => {
                   </button>
                 ))}
 
-                {selectedAvailabilities.map((avail) => (
+                {selectedFulfilmentTypes.map((type) => (
                   <button
-                    key={avail}
+                    key={type}
                     type="button"
-                    onClick={() => handleToggleAvailability(avail)}
+                    onClick={() => handleToggleFulfilmentType(type)}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] bg-bg border border-border text-text-secondary hover:border-primary/50 hover:text-text-main transition-colors font-sans tracking-wide"
                   >
-                    <span>{avail}</span>
+                    <span>{type}</span>
                     <span className="text-xs leading-none opacity-70">×</span>
                   </button>
                 ))}
+
+                {customisableOnly && (
+                  <button
+                    type="button"
+                    onClick={handleToggleCustomisableOnly}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] bg-bg border border-border text-text-secondary hover:border-primary/50 hover:text-text-main transition-colors font-sans tracking-wide"
+                  >
+                    <span>Customisable Only</span>
+                    <span className="text-xs leading-none opacity-70">×</span>
+                  </button>
+                )}
 
                 {(priceRange[1] !== absoluteMaxPrice || priceRange[0] !== absoluteMinPrice) && (
                   <button
@@ -324,8 +344,10 @@ export const ShopPage: React.FC = () => {
         onSelectCategory={handleSelectCategory}
         selectedMaterials={selectedMaterials}
         onToggleMaterial={handleToggleMaterial}
-        selectedAvailabilities={selectedAvailabilities}
-        onToggleAvailability={handleToggleAvailability}
+        selectedFulfilmentTypes={selectedFulfilmentTypes}
+        onToggleFulfilmentType={handleToggleFulfilmentType}
+        customisableOnly={customisableOnly}
+        onToggleCustomisableOnly={handleToggleCustomisableOnly}
         minPrice={absoluteMinPrice}
         maxPrice={absoluteMaxPrice}
         priceRange={priceRange}

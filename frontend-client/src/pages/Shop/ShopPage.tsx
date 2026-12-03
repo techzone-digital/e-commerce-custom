@@ -278,7 +278,7 @@ export const ShopPage: React.FC = () => {
                     onClick={() => handleToggleFulfilmentType(type)}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] bg-bg border border-border text-text-secondary hover:border-primary/50 hover:text-text-main transition-colors font-sans tracking-wide"
                   >
-                    <span>{type === 'ready_to_ship' ? 'Ready to Ship' : 'Made to Order'}</span>
+                    <span>{type}</span>
                     <span className="text-xs leading-none opacity-70">×</span>
                   </button>
                 ))}

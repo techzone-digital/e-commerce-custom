@@ -13,7 +13,7 @@ export interface CategoryReference {
 
 export type ProductMaterial = 'Gold' | 'Silver' | 'Spadika';
 
-export type FulfilmentType = 'ready_to_ship' | 'made_to_order';
+export type FulfilmentType = 'Ready to Ship' | 'Made to Order';
 
 export type SortOption =
   | 'featured'
@@ -33,11 +33,11 @@ export interface Product {
   image: string;
   secondaryImage?: string;
   fulfilmentType: FulfilmentType;
-  productionTime: string | null;
+  stockQuantity: number | null;
+  productionTime: number | null;
   customisationAvailable: boolean;
   customisationDetails: string | null;
   status: ProductStatus;
-  stockQuantity: number | null;
   isNew?: boolean;
   isFeatured?: boolean;
   rating?: number;

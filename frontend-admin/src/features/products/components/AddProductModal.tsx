@@ -96,7 +96,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [price, setPrice] = useState('');
   const [specValues, setSpecValues] = useState<Record<string, string>>({});
   const [fulfilmentType, setFulfilmentType] =
-    useState<FulfilmentType>('ready_to_ship');
+    useState<FulfilmentType>('Ready to Ship');
   const [stockQuantity, setStockQuantity] = useState('');
   const [productionTime, setProductionTime] = useState('');
   const [customisationAvailable, setCustomisationAvailable] = useState(false);
@@ -132,17 +132,18 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         }
         setSpecValues(nextSpecValues);
 
-        setFulfilmentType(editingProduct.fulfilmentType ?? 'ready_to_ship');
+        setFulfilmentType(editingProduct.fulfilmentType);
         setStockQuantity(
           editingProduct.stockQuantity !== null
             ? String(editingProduct.stockQuantity)
             : ''
         );
-        setProductionTime(editingProduct.productionTime ?? '');
-        setCustomisationAvailable(
-          editingProduct.customisationAvailable ??
-            editingProduct.availability === 'Customisable'
+        setProductionTime(
+          editingProduct.productionTime !== null
+            ? String(editingProduct.productionTime)
+            : ''
         );
+        setCustomisationAvailable(editingProduct.customisationAvailable);
         setCustomisationDetails(editingProduct.customisationDetails ?? '');
         setStatus(editingProduct.status);
         setImagePreview(editingProduct.image);
@@ -156,7 +157,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setMrp('');
         setPrice('');
         setSpecValues({});
-        setFulfilmentType('ready_to_ship');
+        setFulfilmentType('Ready to Ship');
         setStockQuantity('');
         setProductionTime('');
         setCustomisationAvailable(false);
@@ -237,7 +238,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
   const handleFulfilmentTypeChange = (nextFulfilmentType: FulfilmentType) => {
     setFulfilmentType(nextFulfilmentType);
-    if (nextFulfilmentType === 'made_to_order') {
+    if (nextFulfilmentType === 'Made to Order') {
       setStockQuantity('');
       setErrors((prev) => ({ ...prev, stockQuantity: undefined }));
     } else {
@@ -307,7 +308,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       nextErrors.mrp = 'MRP must be greater than or equal to Selling Price.';
     }
 
-    if (fulfilmentType === 'ready_to_ship') {
+    if (fulfilmentType === 'Ready to Ship') {
       const trimmedStock = stockQuantity.trim();
       const parsedStock = Number(trimmedStock);
       if (
@@ -319,9 +320,18 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         nextErrors.stockQuantity =
           'Stock quantity must be a non-negative whole number.';
       }
-    } else if (!productionTime.trim()) {
-      nextErrors.productionTime =
-        'Production time is required for Made to Order products.';
+    } else {
+      const trimmedProdTime = productionTime.trim();
+      const parsedProdTime = Number(trimmedProdTime);
+      if (
+        !trimmedProdTime ||
+        Number.isNaN(parsedProdTime) ||
+        !Number.isInteger(parsedProdTime) ||
+        parsedProdTime <= 0
+      ) {
+        nextErrors.productionTime =
+          'Production time must be a positive whole number of days.';
+      }
     }
 
     if (customisationAvailable && !customisationDetails.trim()) {
@@ -362,16 +372,16 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       price: Number(price),
       image: imagePreview,
       secondaryImage: secondaryImagePreview || undefined,
-      availability:
-        fulfilmentType === 'ready_to_ship' ? 'Ready to Ship' : 'Customisable',
       fulfilmentType,
       status,
       stockQuantity:
-        fulfilmentType === 'ready_to_ship'
+        fulfilmentType === 'Ready to Ship'
           ? Number(stockQuantity.trim())
           : null,
       productionTime:
-        fulfilmentType === 'made_to_order' ? productionTime.trim() : null,
+        fulfilmentType === 'Made to Order'
+          ? Number(productionTime.trim())
+          : null,
       customisationAvailable,
       customisationDetails: customisationAvailable
         ? customisationDetails.trim()
@@ -634,12 +644,12 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                   }
                   className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
                 >
-                  <option value="ready_to_ship">Ready to Ship</option>
-                  <option value="made_to_order">Made to Order</option>
+                  <option value="Ready to Ship">Ready to Ship</option>
+                  <option value="Made to Order">Made to Order</option>
                 </select>
               </div>
 
-              {fulfilmentType === 'ready_to_ship' ? (
+              {fulfilmentType === 'Ready to Ship' ? (
                 <div>
                   <label className="block text-xs font-medium text-text-main mb-1.5">
                     Stock Quantity <span className="text-red-500">*</span>

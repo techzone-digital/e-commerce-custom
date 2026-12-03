@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { isAxiosError } from 'axios';
 import { X, Upload, Trash2, Image as ImageIcon } from 'lucide-react';
 import { Category, CategoryStatus } from '../types/category.types';
+import { categoryService } from '../services/category.service';
 
 interface AddCategoryModalProps {
   isOpen: boolean;
@@ -47,6 +49,8 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   const [displayOrder, setDisplayOrder] = useState(String(nextDisplayOrder));
   const [status, setStatus] = useState<CategoryStatus>('active');
   const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -70,6 +74,8 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
         setStatus('active');
       }
       setErrors({});
+      setSubmitError(null);
+      setIsSubmitting(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -138,9 +144,9 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || isSubmitting) return;
 
     if (editingCategory) {
       const updatedCategory: Category = {
@@ -153,22 +159,38 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
         status,
       };
       onUpdateCategory?.(updatedCategory);
-    } else {
-      const newCategory: Category = {
-        id: `cat-${Date.now()}`,
-        name: name.trim(),
-        slug: slug.trim(),
-        description: description.trim(),
-        image: imagePreview,
-        productCount: 0,
-        displayOrder: Number(displayOrder),
-        status,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      onAddCategory(newCategory);
+      onClose();
+      return;
     }
 
-    onClose();
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const response = await categoryService.createCategory({
+        name: name.trim(),
+        slug: slug.trim() || undefined,
+        description: description.trim() || undefined,
+        displayOrder: Number(displayOrder),
+        status,
+      });
+
+      if (response.success && response.data?.category) {
+        onAddCategory(response.data.category);
+        onClose();
+      } else {
+        setSubmitError(response.message || 'Failed to create category.');
+      }
+    } catch (err: unknown) {
+      if (isAxiosError(err) && err.response?.data?.message) {
+        setSubmitError(err.response.data.message);
+      } else if (err instanceof Error) {
+        setSubmitError(err.message);
+      } else {
+        setSubmitError('Unable to create category. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -204,6 +226,11 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
 
         {/* Modal Form */}
         <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-4">
+          {submitError && (
+            <div className="p-3 rounded-md bg-red-500/10 border border-red-500/20 text-xs text-red-500">
+              {submitError}
+            </div>
+          )}
           {/* Category Name */}
           <div>
             <label
@@ -392,15 +419,21 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-text-secondary hover:text-text-main hover:bg-bg transition-colors"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-text-secondary hover:text-text-main hover:bg-bg transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium tracking-wide hover:bg-primary/90 transition-colors"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium tracking-wide hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
-              {editingCategory ? 'Update Category' : 'Add Category'}
+              {editingCategory
+                ? 'Update Category'
+                : isSubmitting
+                  ? 'Adding...'
+                  : 'Add Category'}
             </button>
           </div>
         </form>

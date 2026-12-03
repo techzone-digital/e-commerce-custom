@@ -38,6 +38,7 @@ export const ProductManagementPage: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<'All' | ProductStatus>(
     'All'
   );
+  const [customisableOnly, setCustomisableOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
   const categoryOptions = useMemo(
@@ -82,11 +83,15 @@ export const ProductManagementPage: React.FC = () => {
       const matchesStatus =
         selectedStatus === 'All' || product.status === selectedStatus;
 
+      const matchesCustomisable =
+        !customisableOnly || product.customisationAvailable;
+
       return (
         matchesSearch &&
         matchesCategory &&
         matchesFulfilment &&
-        matchesStatus
+        matchesStatus &&
+        matchesCustomisable
       );
     });
   }, [
@@ -95,13 +100,14 @@ export const ProductManagementPage: React.FC = () => {
     selectedCategory,
     selectedFulfilment,
     selectedStatus,
+    customisableOnly,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedCategory, selectedFulfilment, selectedStatus]);
+  }, [searchQuery, selectedCategory, selectedFulfilment, selectedStatus, customisableOnly]);
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -118,13 +124,15 @@ export const ProductManagementPage: React.FC = () => {
     searchQuery.trim() !== '' ||
     selectedCategory !== 'All' ||
     selectedFulfilment !== 'All' ||
-    selectedStatus !== 'All';
+    selectedStatus !== 'All' ||
+    customisableOnly;
 
   const handleClearFilters = () => {
     setSearchQuery('');
     setSelectedCategory('All');
     setSelectedFulfilment('All');
     setSelectedStatus('All');
+    setCustomisableOnly(false);
   };
 
   const handleAddProduct = (newProduct: Product) => {
@@ -315,8 +323,8 @@ export const ProductManagementPage: React.FC = () => {
               className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
             >
               <option value="All">All Fulfilment Types</option>
-              <option value="ready_to_ship">Ready to Ship</option>
-              <option value="made_to_order">Made to Order</option>
+              <option value="Ready to Ship">Ready to Ship</option>
+              <option value="Made to Order">Made to Order</option>
             </select>
 
             <select
@@ -332,6 +340,16 @@ export const ProductManagementPage: React.FC = () => {
               <option value="Inactive">Inactive</option>
               <option value="Draft">Draft</option>
             </select>
+
+            <label className="inline-flex items-center gap-2 px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={customisableOnly}
+                onChange={(e) => setCustomisableOnly(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span>Customisable Only</span>
+            </label>
           </div>
 
           {hasActiveFilters && (

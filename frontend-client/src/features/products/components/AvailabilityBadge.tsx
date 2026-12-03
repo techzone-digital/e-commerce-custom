@@ -9,14 +9,14 @@ interface AvailabilityBadgeProps {
 }
 
 const FULFILMENT_LABELS: Record<FulfilmentType, string> = {
-  ready_to_ship: 'Ready to Ship',
-  made_to_order: 'Made to Order',
+  'Ready to Ship': 'Ready to Ship',
+  'Made to Order': 'Made to Order',
 };
 
 /**
  * Visual badge displaying fulfilment status and optional customisable label:
- * - ready_to_ship: Ready to Ship
- * - made_to_order: Made to Order
+ * - Ready to Ship
+ * - Made to Order
  * - customisationAvailable: Separate Customisable badge
  */
 export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
@@ -31,15 +31,15 @@ export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({
       : 'text-[10px] sm:text-[11px] px-2.5 py-1';
 
   const styleMap: Record<FulfilmentType, string> = {
-    ready_to_ship:
+    'Ready to Ship':
       'bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-500/40',
-    made_to_order:
+    'Made to Order':
       'bg-amber-950/80 text-amber-200 border border-amber-500/30 dark:bg-amber-950/90 dark:text-amber-200 dark:border-amber-500/40',
   };
 
   const dotColor: Record<FulfilmentType, string> = {
-    ready_to_ship: 'bg-emerald-400',
-    made_to_order: 'bg-amber-400',
+    'Ready to Ship': 'bg-emerald-400',
+    'Made to Order': 'bg-amber-400',
   };
 
   return (

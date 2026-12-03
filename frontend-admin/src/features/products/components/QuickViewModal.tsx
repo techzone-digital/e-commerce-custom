@@ -123,18 +123,18 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
           {/* Availability notes */}
           <div className="mt-auto pt-4 border-t border-border flex flex-col gap-3">
             <div className="flex flex-col gap-1.5 text-[11px] text-text-secondary">
-              {product.fulfilmentType === 'ready_to_ship' && (
+              {product.fulfilmentType === 'Ready to Ship' && (
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
                   <span>Available in ready stock. Dispatched promptly.</span>
                 </div>
               )}
-              {product.fulfilmentType === 'made_to_order' && (
+              {product.fulfilmentType === 'Made to Order' && (
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-primary flex-shrink-0" />
                   <span>
                     Made to order
-                    {product.productionTime ? ` (${product.productionTime})` : ''}.
+                    {product.productionTime !== null ? ` (${product.productionTime} days)` : ''}.
                   </span>
                 </div>
               )}

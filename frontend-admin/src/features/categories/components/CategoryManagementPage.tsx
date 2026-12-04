@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { isAxiosError } from 'axios';
 import {
   Plus,
   Search,
@@ -11,20 +12,60 @@ import {
   X,
 } from 'lucide-react';
 import { Category } from '../types/category.types';
-import { MOCK_CATEGORIES } from '../data/mockCategories';
+import { categoryService } from '../services/category.service';
 import { AddCategoryModal } from './AddCategoryModal';
 import { DeleteConfirmationModal } from '../../../components/common/DeleteConfirmationModal';
 
 const ITEMS_PER_PAGE = 5;
 
 export const CategoryManagementPage: React.FC = () => {
-  const [categories, setCategories] = useState<Category[]>(MOCK_CATEGORIES);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const fetchCategories = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await categoryService.getAllCategories();
+      if (response.success && response.data?.categories) {
+        setCategories(response.data.categories);
+      } else {
+        setError(response.message || 'Failed to load categories.');
+      }
+    } catch (err: unknown) {
+      if (isAxiosError(err) && err.response?.data?.message) {
+        setError(err.response.data.message);
+      } else if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Unable to load categories. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  useEffect(() => {
+    if (!successMessage) return;
+    const timer = setTimeout(() => {
+      setSuccessMessage(null);
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [successMessage]);
 
   const summary = useMemo(() => {
     const total = categories.length;
@@ -60,20 +101,50 @@ export const CategoryManagementPage: React.FC = () => {
     setBrokenImageIds((prev) => new Set(prev).add(id));
   };
 
-  const handleAddCategory = (newCategory: Category) => {
-    setCategories((prev) => [newCategory, ...prev]);
+  const handleAddCategory = (_newCategory: Category) => {
+    setSuccessMessage('Category created successfully.');
+    fetchCategories();
   };
 
   const handleUpdateCategory = (updatedCategory: Category) => {
     setCategories((prev) =>
       prev.map((cat) => (cat.id === updatedCategory.id ? updatedCategory : cat))
     );
+    setBrokenImageIds((prev) => {
+      if (!prev.has(updatedCategory.id)) return prev;
+      const next = new Set(prev);
+      next.delete(updatedCategory.id);
+      return next;
+    });
+    setSuccessMessage('Category updated successfully.');
+    fetchCategories();
   };
 
-  const handleConfirmDelete = () => {
-    if (!categoryToDelete || categoryToDelete.productCount > 0) return;
-    setCategories((prev) => prev.filter((cat) => cat.id !== categoryToDelete.id));
-    setCategoryToDelete(null);
+  const handleConfirmDelete = async () => {
+    if (!categoryToDelete || categoryToDelete.productCount > 0 || isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const response = await categoryService.deleteCategory(categoryToDelete.id);
+      if (response.success) {
+        setCategoryToDelete(null);
+        setSuccessMessage('Category deleted successfully.');
+        fetchCategories();
+      } else {
+        setDeleteError(response.message || 'Failed to delete category.');
+      }
+    } catch (err: unknown) {
+      if (isAxiosError(err) && err.response?.data?.message) {
+        setDeleteError(err.response.data.message);
+      } else if (err instanceof Error) {
+        setDeleteError(err.message);
+      } else {
+        setDeleteError('Unable to delete category. Please try again.');
+      }
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const formatDate = (isoDate: string) => {
@@ -188,8 +259,45 @@ export const CategoryManagementPage: React.FC = () => {
       </div>
 
       {/* ── Category Table / Empty States ──────────────────────── */}
+      {successMessage && (
+        <div className="mb-4 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400">
+          <span>{successMessage}</span>
+          <button
+            type="button"
+            onClick={() => setSuccessMessage(null)}
+            aria-label="Dismiss success message"
+            className="p-0.5 hover:opacity-75"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
       <div className="bg-surface border border-border rounded-lg overflow-hidden">
-        {categories.length === 0 ? (
+        {isLoading ? (
+          <div className="py-16 px-6 text-center">
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-xs text-text-secondary">Loading categories...</p>
+          </div>
+        ) : error ? (
+          <div className="py-16 px-6 text-center">
+            <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto mb-3">
+              <XCircle className="w-6 h-6" />
+            </div>
+            <h2 className="font-serif text-lg text-text-main mb-1">
+              Failed to load categories
+            </h2>
+            <p className="text-xs text-text-secondary max-w-sm mx-auto mb-4">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={fetchCategories}
+              className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium hover:opacity-90 transition-opacity"
+            >
+              Retry
+            </button>
+          </div>
+        ) : categories.length === 0 ? (
           <div className="py-16 px-6 text-center">
             <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
               <FolderTree className="w-6 h-6" />
@@ -444,17 +552,24 @@ export const CategoryManagementPage: React.FC = () => {
       {/* ── Delete Category Confirmation Modal ─────────────────── */}
       <DeleteConfirmationModal
         isOpen={Boolean(categoryToDelete)}
-        onClose={() => setCategoryToDelete(null)}
+        onClose={() => {
+          if (!isDeleting) {
+            setCategoryToDelete(null);
+            setDeleteError(null);
+          }
+        }}
         onConfirm={handleConfirmDelete}
         title="Delete Category?"
         itemName={categoryToDelete?.name ?? ''}
-        isDeleteDisabled={(categoryToDelete?.productCount ?? 0) > 0}
+        isDeleteDisabled={isDeleting || (categoryToDelete?.productCount ?? 0) > 0}
+        confirmLabel={isDeleting ? 'Deleting...' : 'Delete Category'}
         warningMessage={
-          categoryToDelete && categoryToDelete.productCount > 0
+          deleteError ||
+          (categoryToDelete && categoryToDelete.productCount > 0
             ? `This category contains ${categoryToDelete.productCount} ${
                 categoryToDelete.productCount === 1 ? 'product' : 'products'
               }. Reassign or remove those products before deleting this category.`
-            : undefined
+            : undefined)
         }
       />
     </div>

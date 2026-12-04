@@ -11,6 +11,12 @@ export const API_ENDPOINTS = {
   },
   ADMIN: {
     LOGIN: '/admin/login',
+    CATEGORIES: {
+      BASE: '/admin/categories',
+      BY_ID: (id: string) => `/admin/categories/${id}`,
+      UPLOAD_IMAGE: (id: string) => `/admin/categories/${id}/image`,
+      REMOVE_IMAGE: (id: string) => `/admin/categories/${id}/image`,
+    },
   },
   PRODUCTS: {
     BASE: '/products',

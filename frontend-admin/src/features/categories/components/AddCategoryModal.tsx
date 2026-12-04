@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { isAxiosError } from 'axios';
 import { X, Upload, Trash2, Image as ImageIcon } from 'lucide-react';
 import { Category, CategoryStatus } from '../types/category.types';
+import { categoryService } from '../services/category.service';
 
 interface AddCategoryModalProps {
   isOpen: boolean;
@@ -44,9 +46,15 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   const [description, setDescription] = useState('');
   const [imagePreview, setImagePreview] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isImageRemoved, setIsImageRemoved] = useState(false);
+  const [createdCategoryId, setCreatedCategoryId] = useState<string | null>(null);
+  const [updatedCategoryId, setUpdatedCategoryId] = useState<string | null>(null);
   const [displayOrder, setDisplayOrder] = useState(String(nextDisplayOrder));
   const [status, setStatus] = useState<CategoryStatus>('active');
   const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -70,6 +78,12 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
         setStatus('active');
       }
       setErrors({});
+      setSubmitError(null);
+      setIsSubmitting(false);
+      setSelectedFile(null);
+      setIsImageRemoved(false);
+      setCreatedCategoryId(null);
+      setUpdatedCategoryId(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -91,6 +105,8 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     }
 
     setErrors((prev) => ({ ...prev, image: undefined }));
+    setSelectedFile(file);
+    setIsImageRemoved(false);
     const reader = new FileReader();
     reader.onloadend = () => {
       if (typeof reader.result === 'string') {
@@ -102,6 +118,10 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
 
   const handleRemoveImage = () => {
     setImagePreview('');
+    setSelectedFile(null);
+    if (editingCategory?.image) {
+      setIsImageRemoved(true);
+    }
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -138,37 +158,184 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || isSubmitting) return;
 
     if (editingCategory) {
-      const updatedCategory: Category = {
-        ...editingCategory,
-        name: name.trim(),
-        slug: slug.trim(),
-        description: description.trim(),
-        image: imagePreview,
-        displayOrder: Number(displayOrder),
-        status,
-      };
-      onUpdateCategory?.(updatedCategory);
-    } else {
-      const newCategory: Category = {
-        id: `cat-${Date.now()}`,
-        name: name.trim(),
-        slug: slug.trim(),
-        description: description.trim(),
-        image: imagePreview,
-        productCount: 0,
-        displayOrder: Number(displayOrder),
-        status,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      onAddCategory(newCategory);
+      setIsSubmitting(true);
+      setSubmitError(null);
+      try {
+        let latestCategory: Category | null = null;
+
+        if (!updatedCategoryId) {
+          const response = await categoryService.updateCategory(editingCategory.id, {
+            name: name.trim(),
+            slug: slug.trim() || undefined,
+            description: description.trim(),
+            displayOrder: Number(displayOrder),
+            status,
+          });
+
+          if (!response.success || !response.data?.category) {
+            setSubmitError(response.message || 'Failed to update category.');
+            return;
+          }
+
+          latestCategory = response.data.category;
+          setUpdatedCategoryId(latestCategory.id);
+        }
+
+        if (selectedFile) {
+          try {
+            const uploadResponse = await categoryService.uploadCategoryImage(
+              editingCategory.id,
+              selectedFile
+            );
+
+            if (!uploadResponse.success || !uploadResponse.data?.category) {
+              setSubmitError(
+                'Category details were updated, but image upload failed. Click "Update Category" to retry uploading the image.'
+              );
+              return;
+            }
+
+            onUpdateCategory?.(uploadResponse.data.category);
+            onClose();
+            return;
+          } catch (uploadErr: unknown) {
+            const uploadMsg =
+              isAxiosError(uploadErr) && uploadErr.response?.data?.message
+                ? uploadErr.response.data.message
+                : uploadErr instanceof Error
+                  ? uploadErr.message
+                  : 'Image upload failed.';
+            setSubmitError(
+              `Category details were updated, but image upload failed (${uploadMsg}). Click "Update Category" to retry uploading the image.`
+            );
+            return;
+          }
+        }
+
+        if (isImageRemoved) {
+          try {
+            const removeResponse = await categoryService.removeCategoryImage(
+              editingCategory.id
+            );
+
+            if (!removeResponse.success || !removeResponse.data?.category) {
+              setSubmitError(
+                'Category details were updated, but image removal failed. Click "Update Category" to retry removing the image.'
+              );
+              return;
+            }
+
+            onUpdateCategory?.(removeResponse.data.category);
+            onClose();
+            return;
+          } catch (removeErr: unknown) {
+            const removeMsg =
+              isAxiosError(removeErr) && removeErr.response?.data?.message
+                ? removeErr.response.data.message
+                : removeErr instanceof Error
+                  ? removeErr.message
+                  : 'Image removal failed.';
+            setSubmitError(
+              `Category details were updated, but image removal failed (${removeMsg}). Click "Update Category" to retry removing the image.`
+            );
+            return;
+          }
+        }
+
+        if (latestCategory) {
+          onUpdateCategory?.(latestCategory);
+        }
+        onClose();
+      } catch (err: unknown) {
+        if (isAxiosError(err) && err.response?.data?.message) {
+          setSubmitError(err.response.data.message);
+        } else if (err instanceof Error) {
+          setSubmitError(err.message);
+        } else {
+          setSubmitError('Unable to update category. Please try again.');
+        }
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
     }
 
-    onClose();
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      let targetCategoryId = createdCategoryId;
+      let latestCategory: Category | null = null;
+
+      if (!targetCategoryId) {
+        const response = await categoryService.createCategory({
+          name: name.trim(),
+          slug: slug.trim() || undefined,
+          description: description.trim() || undefined,
+          displayOrder: Number(displayOrder),
+          status,
+        });
+
+        if (!response.success || !response.data?.category) {
+          setSubmitError(response.message || 'Failed to create category.');
+          return;
+        }
+
+        latestCategory = response.data.category;
+        targetCategoryId = latestCategory.id;
+        setCreatedCategoryId(targetCategoryId);
+      }
+
+      if (selectedFile) {
+        try {
+          const uploadResponse = await categoryService.uploadCategoryImage(
+            targetCategoryId,
+            selectedFile
+          );
+
+          if (!uploadResponse.success || !uploadResponse.data?.category) {
+            setSubmitError(
+              'Category was created, but image upload failed. You can retry uploading the image without creating a duplicate category.'
+            );
+            return;
+          }
+
+          onAddCategory(uploadResponse.data.category);
+          onClose();
+          return;
+        } catch (uploadErr: unknown) {
+          const uploadMsg =
+            isAxiosError(uploadErr) && uploadErr.response?.data?.message
+              ? uploadErr.response.data.message
+              : uploadErr instanceof Error
+                ? uploadErr.message
+                : 'Image upload failed.';
+          setSubmitError(
+            `Category was created, but image upload failed (${uploadMsg}). Click "Add Category" to retry uploading the image without creating a duplicate category.`
+          );
+          return;
+        }
+      }
+
+      if (latestCategory) {
+        onAddCategory(latestCategory);
+      }
+      onClose();
+    } catch (err: unknown) {
+      if (isAxiosError(err) && err.response?.data?.message) {
+        setSubmitError(err.response.data.message);
+      } else if (err instanceof Error) {
+        setSubmitError(err.message);
+      } else {
+        setSubmitError('Unable to create category. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -204,6 +371,11 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
 
         {/* Modal Form */}
         <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-4">
+          {submitError && (
+            <div className="p-3 rounded-md bg-red-500/10 border border-red-500/20 text-xs text-red-500">
+              {submitError}
+            </div>
+          )}
           {/* Category Name */}
           <div>
             <label
@@ -392,15 +564,23 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-text-secondary hover:text-text-main hover:bg-bg transition-colors"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-text-secondary hover:text-text-main hover:bg-bg transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium tracking-wide hover:bg-primary/90 transition-colors"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium tracking-wide hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
-              {editingCategory ? 'Update Category' : 'Add Category'}
+              {editingCategory
+                ? isSubmitting
+                  ? 'Updating...'
+                  : 'Update Category'
+                : isSubmitting
+                  ? 'Adding...'
+                  : 'Add Category'}
             </button>
           </div>
         </form>

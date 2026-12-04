@@ -186,3 +186,26 @@ export const uploadCategoryImage = async (
 
   return toCategoryResponse(category);
 };
+
+export const removeCategoryImage = async (id: string): Promise<CategoryResponse> => {
+  assertValidObjectId(id);
+
+  const category = await Category.findById(id);
+  if (!category) {
+    throw new AppError('Category not found.', 404);
+  }
+
+  if (category.imagePublicId) {
+    try {
+      await deleteImage(category.imagePublicId);
+    } catch (cleanupError) {
+      console.warn('[Category] Failed to delete category image from Cloudinary:', cleanupError);
+    }
+  }
+
+  category.image = '';
+  category.imagePublicId = '';
+  await category.save();
+
+  return toCategoryResponse(category);
+};

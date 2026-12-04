@@ -68,5 +68,14 @@ export const categoryService = {
     );
     return response.data;
   },
+
+  removeCategoryImage: async (
+    id: string
+  ): Promise<ApiResponse<{ category: Category }>> => {
+    const response = await apiClient.delete<ApiResponse<{ category: Category }>>(
+      API_ENDPOINTS.ADMIN.CATEGORIES.REMOVE_IMAGE(id)
+    );
+    return response.data;
+  },
 };
 

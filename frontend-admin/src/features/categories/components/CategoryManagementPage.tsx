@@ -110,6 +110,14 @@ export const CategoryManagementPage: React.FC = () => {
     setCategories((prev) =>
       prev.map((cat) => (cat.id === updatedCategory.id ? updatedCategory : cat))
     );
+    setBrokenImageIds((prev) => {
+      if (!prev.has(updatedCategory.id)) return prev;
+      const next = new Set(prev);
+      next.delete(updatedCategory.id);
+      return next;
+    });
+    setSuccessMessage('Category updated successfully.');
+    fetchCategories();
   };
 
   const handleConfirmDelete = async () => {

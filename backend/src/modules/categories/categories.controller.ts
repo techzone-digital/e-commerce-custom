@@ -103,3 +103,19 @@ export const uploadCategoryImage = asyncHandler(
     });
   }
 );
+
+/**
+ * Remove a category image (Admin / Superadmin)
+ * Route: DELETE /api/v1/admin/categories/:id/image
+ */
+export const removeCategoryImage = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const category = await categoriesService.removeCategoryImage(req.params.id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Category image removed successfully.',
+      data: { category },
+    });
+  }
+);

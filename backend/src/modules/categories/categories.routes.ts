@@ -13,6 +13,7 @@ import {
   deleteCategory,
   getAllCategories,
   getCategoryById,
+  removeCategoryImage,
   updateCategory,
   uploadCategoryImage,
 } from './categories.controller.js';
@@ -32,4 +33,9 @@ adminCategoryRoutes.post(
   validate(categoryIdParamSchema),
   uploadSingleImage('image'),
   uploadCategoryImage
+);
+adminCategoryRoutes.delete(
+  '/:id/image',
+  validate(categoryIdParamSchema),
+  removeCategoryImage
 );

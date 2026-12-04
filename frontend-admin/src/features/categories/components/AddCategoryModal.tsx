@@ -46,6 +46,10 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   const [description, setDescription] = useState('');
   const [imagePreview, setImagePreview] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isImageRemoved, setIsImageRemoved] = useState(false);
+  const [createdCategoryId, setCreatedCategoryId] = useState<string | null>(null);
+  const [updatedCategoryId, setUpdatedCategoryId] = useState<string | null>(null);
   const [displayOrder, setDisplayOrder] = useState(String(nextDisplayOrder));
   const [status, setStatus] = useState<CategoryStatus>('active');
   const [errors, setErrors] = useState<FormErrors>({});
@@ -76,6 +80,10 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
       setErrors({});
       setSubmitError(null);
       setIsSubmitting(false);
+      setSelectedFile(null);
+      setIsImageRemoved(false);
+      setCreatedCategoryId(null);
+      setUpdatedCategoryId(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -97,6 +105,8 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     }
 
     setErrors((prev) => ({ ...prev, image: undefined }));
+    setSelectedFile(file);
+    setIsImageRemoved(false);
     const reader = new FileReader();
     reader.onloadend = () => {
       if (typeof reader.result === 'string') {
@@ -108,6 +118,10 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
 
   const handleRemoveImage = () => {
     setImagePreview('');
+    setSelectedFile(null);
+    if (editingCategory?.image) {
+      setIsImageRemoved(true);
+    }
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -149,37 +163,168 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     if (!validate() || isSubmitting) return;
 
     if (editingCategory) {
-      const updatedCategory: Category = {
-        ...editingCategory,
-        name: name.trim(),
-        slug: slug.trim(),
-        description: description.trim(),
-        image: imagePreview,
-        displayOrder: Number(displayOrder),
-        status,
-      };
-      onUpdateCategory?.(updatedCategory);
-      onClose();
+      setIsSubmitting(true);
+      setSubmitError(null);
+      try {
+        let latestCategory: Category | null = null;
+
+        if (!updatedCategoryId) {
+          const response = await categoryService.updateCategory(editingCategory.id, {
+            name: name.trim(),
+            slug: slug.trim() || undefined,
+            description: description.trim(),
+            displayOrder: Number(displayOrder),
+            status,
+          });
+
+          if (!response.success || !response.data?.category) {
+            setSubmitError(response.message || 'Failed to update category.');
+            return;
+          }
+
+          latestCategory = response.data.category;
+          setUpdatedCategoryId(latestCategory.id);
+        }
+
+        if (selectedFile) {
+          try {
+            const uploadResponse = await categoryService.uploadCategoryImage(
+              editingCategory.id,
+              selectedFile
+            );
+
+            if (!uploadResponse.success || !uploadResponse.data?.category) {
+              setSubmitError(
+                'Category details were updated, but image upload failed. Click "Update Category" to retry uploading the image.'
+              );
+              return;
+            }
+
+            onUpdateCategory?.(uploadResponse.data.category);
+            onClose();
+            return;
+          } catch (uploadErr: unknown) {
+            const uploadMsg =
+              isAxiosError(uploadErr) && uploadErr.response?.data?.message
+                ? uploadErr.response.data.message
+                : uploadErr instanceof Error
+                  ? uploadErr.message
+                  : 'Image upload failed.';
+            setSubmitError(
+              `Category details were updated, but image upload failed (${uploadMsg}). Click "Update Category" to retry uploading the image.`
+            );
+            return;
+          }
+        }
+
+        if (isImageRemoved) {
+          try {
+            const removeResponse = await categoryService.removeCategoryImage(
+              editingCategory.id
+            );
+
+            if (!removeResponse.success || !removeResponse.data?.category) {
+              setSubmitError(
+                'Category details were updated, but image removal failed. Click "Update Category" to retry removing the image.'
+              );
+              return;
+            }
+
+            onUpdateCategory?.(removeResponse.data.category);
+            onClose();
+            return;
+          } catch (removeErr: unknown) {
+            const removeMsg =
+              isAxiosError(removeErr) && removeErr.response?.data?.message
+                ? removeErr.response.data.message
+                : removeErr instanceof Error
+                  ? removeErr.message
+                  : 'Image removal failed.';
+            setSubmitError(
+              `Category details were updated, but image removal failed (${removeMsg}). Click "Update Category" to retry removing the image.`
+            );
+            return;
+          }
+        }
+
+        if (latestCategory) {
+          onUpdateCategory?.(latestCategory);
+        }
+        onClose();
+      } catch (err: unknown) {
+        if (isAxiosError(err) && err.response?.data?.message) {
+          setSubmitError(err.response.data.message);
+        } else if (err instanceof Error) {
+          setSubmitError(err.message);
+        } else {
+          setSubmitError('Unable to update category. Please try again.');
+        }
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      const response = await categoryService.createCategory({
-        name: name.trim(),
-        slug: slug.trim() || undefined,
-        description: description.trim() || undefined,
-        displayOrder: Number(displayOrder),
-        status,
-      });
+      let targetCategoryId = createdCategoryId;
+      let latestCategory: Category | null = null;
 
-      if (response.success && response.data?.category) {
-        onAddCategory(response.data.category);
-        onClose();
-      } else {
-        setSubmitError(response.message || 'Failed to create category.');
+      if (!targetCategoryId) {
+        const response = await categoryService.createCategory({
+          name: name.trim(),
+          slug: slug.trim() || undefined,
+          description: description.trim() || undefined,
+          displayOrder: Number(displayOrder),
+          status,
+        });
+
+        if (!response.success || !response.data?.category) {
+          setSubmitError(response.message || 'Failed to create category.');
+          return;
+        }
+
+        latestCategory = response.data.category;
+        targetCategoryId = latestCategory.id;
+        setCreatedCategoryId(targetCategoryId);
       }
+
+      if (selectedFile) {
+        try {
+          const uploadResponse = await categoryService.uploadCategoryImage(
+            targetCategoryId,
+            selectedFile
+          );
+
+          if (!uploadResponse.success || !uploadResponse.data?.category) {
+            setSubmitError(
+              'Category was created, but image upload failed. You can retry uploading the image without creating a duplicate category.'
+            );
+            return;
+          }
+
+          onAddCategory(uploadResponse.data.category);
+          onClose();
+          return;
+        } catch (uploadErr: unknown) {
+          const uploadMsg =
+            isAxiosError(uploadErr) && uploadErr.response?.data?.message
+              ? uploadErr.response.data.message
+              : uploadErr instanceof Error
+                ? uploadErr.message
+                : 'Image upload failed.';
+          setSubmitError(
+            `Category was created, but image upload failed (${uploadMsg}). Click "Add Category" to retry uploading the image without creating a duplicate category.`
+          );
+          return;
+        }
+      }
+
+      if (latestCategory) {
+        onAddCategory(latestCategory);
+      }
+      onClose();
     } catch (err: unknown) {
       if (isAxiosError(err) && err.response?.data?.message) {
         setSubmitError(err.response.data.message);
@@ -430,7 +575,9 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
               className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium tracking-wide hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {editingCategory
-                ? 'Update Category'
+                ? isSubmitting
+                  ? 'Updating...'
+                  : 'Update Category'
                 : isSubmitting
                   ? 'Adding...'
                   : 'Add Category'}

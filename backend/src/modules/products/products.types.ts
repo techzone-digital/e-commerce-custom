@@ -81,6 +81,18 @@ export interface CreateProductDTO {
   specifications?: Record<string, string>;
 }
 
+export interface ProductPagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface PaginatedProductsResponse {
+  products: ProductResponse[];
+  pagination: ProductPagination;
+}
+
 export interface UpdateProductDTO {
   name?: string;
   slug?: string;
@@ -100,4 +112,16 @@ export interface UpdateProductDTO {
   isNew?: boolean;
   isFeatured?: boolean;
   specifications?: Record<string, string>;
+}
+
+export interface ProductPagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface PaginatedProductsResponse {
+  products: ProductResponse[];
+  pagination: ProductPagination;
 }

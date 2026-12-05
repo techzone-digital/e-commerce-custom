@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import * as productsService from './products.service.js';
-import { CreateProductInput } from './products.validation.js';
+import { CreateProductInput, GetProductsQueryInput } from './products.validation.js';
 
 /**
  * Create a new product (Admin / Superadmin)
@@ -16,6 +16,23 @@ export const createProduct = asyncHandler(
       success: true,
       message: 'Product created successfully.',
       data: { product },
+    });
+  }
+);
+
+/**
+ * Get all products with pagination, filtering, and sorting (Admin / Superadmin)
+ * Route: GET /api/v1/admin/products
+ */
+export const getAllProducts = asyncHandler(
+  async (_req: Request, res: Response): Promise<void> => {
+    const query = res.locals.validatedQuery as GetProductsQueryInput;
+    const data = await productsService.getAllProducts(query);
+
+    res.status(200).json({
+      success: true,
+      message: 'Products fetched successfully.',
+      data,
     });
   }
 );

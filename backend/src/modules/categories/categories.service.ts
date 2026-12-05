@@ -132,10 +132,19 @@ export const updateCategory = async (
 export const deleteCategory = async (id: string): Promise<void> => {
   assertValidObjectId(id);
 
-  const category = await Category.findByIdAndDelete(id);
+  const category = await Category.findById(id);
   if (!category) {
     throw new AppError('Category not found.', 404);
   }
+
+  if (category.productCount > 0) {
+    throw new AppError(
+      'Cannot delete category while products are assigned to it.',
+      409
+    );
+  }
+
+  await category.deleteOne();
 
   if (category.imagePublicId) {
     try {

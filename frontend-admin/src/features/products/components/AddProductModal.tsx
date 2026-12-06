@@ -86,7 +86,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   onClose,
   onAddProduct,
   onUpdateProduct,
-  existingProducts,
+  existingProducts: _existingProducts,
   editingProduct = null,
 }) => {
   const [categoryOptions, setCategoryOptions] = useState<Category[]>([]);
@@ -336,21 +336,6 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       nextErrors.name = 'Product name is required.';
     }
 
-    const otherProducts = editingProduct
-      ? existingProducts.filter((p) => p.id !== editingProduct.id)
-      : existingProducts;
-
-    const trimmedSku = sku.trim();
-    if (!trimmedSku) {
-      nextErrors.sku = 'SKU is required.';
-    } else if (
-      otherProducts.some(
-        (p) => p.sku.toLowerCase() === trimmedSku.toLowerCase()
-      )
-    ) {
-      nextErrors.sku = 'SKU must be unique.';
-    }
-
     if (!category) {
       nextErrors.category = 'Category is required.';
     }
@@ -480,7 +465,6 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
     const formData = new FormData();
     formData.append('name', name.trim());
-    formData.append('sku', sku.trim());
     formData.append('categoryId', category);
     formData.append('material', material);
     formData.append('price', String(Number(price)));
@@ -626,26 +610,20 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 )}
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-text-main mb-1.5">
-                  SKU <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={sku}
-                  onChange={(e) => {
-                    setSku(e.target.value);
-                    if (errors.sku) {
-                      setErrors((prev) => ({ ...prev, sku: undefined }));
-                    }
-                  }}
-                  placeholder="e.g., SC-GR-GD-004"
-                  className="w-full px-3 py-2 text-xs font-mono bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
-                />
-                {errors.sku && (
-                  <p className="text-[11px] text-red-500 mt-1">{errors.sku}</p>
-                )}
-              </div>
+              {editingProduct && (
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    SKU
+                  </label>
+                  <input
+                    type="text"
+                    value={sku}
+                    readOnly
+                    disabled
+                    className="w-full px-3 py-2 text-xs font-mono bg-bg border border-border rounded-md text-text-secondary opacity-75 cursor-not-allowed"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-text-main mb-1.5">

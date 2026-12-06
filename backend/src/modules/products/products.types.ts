@@ -63,7 +63,6 @@ export interface ProductResponse {
 export interface CreateProductDTO {
   name: string;
   slug?: string;
-  sku: string;
   description?: string;
   categoryId: string;
   material: ProductMaterial;

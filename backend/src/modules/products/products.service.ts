@@ -3,6 +3,7 @@ import { Category } from '../categories/categories.model.js';
 import { deleteImage, uploadImage } from '../../services/image.service.js';
 import { AppError } from '../../utils/appError.js';
 import { Product } from './products.model.js';
+import { getNextSequence } from './counter.model.js';
 import {
   CreateProductDTO,
   IProductDocument,
@@ -14,6 +15,12 @@ import { GetProductsQueryInput } from './products.validation.js';
 
 const PRODUCTS_IMAGE_FOLDER = 'shivam-crafts/products';
 const MAX_PRODUCT_IMAGES = 5;
+const PRODUCT_SKU_COUNTER_ID = 'product_sku';
+
+const generateNextSku = async (): Promise<string> => {
+  const seq = await getNextSequence(PRODUCT_SKU_COUNTER_ID);
+  return `SC-${String(seq).padStart(6, '0')}`;
+};
 
 const generateSlug = (value: string): string =>
   value
@@ -128,11 +135,7 @@ export const createProduct = async (
     throw new AppError(`A product can have at most ${MAX_PRODUCT_IMAGES} images.`, 400);
   }
 
-  const sku = data.sku.trim().toUpperCase();
-  const existingSku = await Product.findOne({ sku });
-  if (existingSku) {
-    throw new AppError('A product with this SKU already exists.', 409);
-  }
+  const sku = await generateNextSku();
 
   let slug: string;
   if (data.slug) {

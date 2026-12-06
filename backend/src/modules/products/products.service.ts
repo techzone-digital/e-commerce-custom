@@ -250,7 +250,9 @@ export const getAllProducts = async (
 ): Promise<PaginatedProductsResponse> => {
   const { page, limit, search, categoryId, fulfilmentType, status, sort } = query;
 
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = {
+    isDeleted: { $ne: true },
+  };
 
   if (search) {
     const regex = new RegExp(escapeRegex(search), 'i');
@@ -286,4 +288,42 @@ export const getAllProducts = async (
       totalPages: Math.ceil(total / limit),
     },
   };
+};
+
+export const deleteProduct = async (id: string): Promise<void> => {
+  assertValidObjectId(id, 'product ID');
+
+  const product = await Product.findById(id);
+  if (!product) {
+    throw new AppError('Product not found.', 404);
+  }
+
+  if (product.isDeleted) {
+    throw new AppError('Product is already deleted.', 400);
+  }
+
+  const deletedAt = new Date();
+  product.isDeleted = true;
+  product.deletedAt = deletedAt;
+  await product.save();
+
+  try {
+    await Category.findOneAndUpdate(
+      { _id: product.categoryId, productCount: { $gt: 0 } },
+      { $inc: { productCount: -1 } },
+      { new: true }
+    );
+  } catch (err) {
+    try {
+      product.isDeleted = false;
+      product.deletedAt = null;
+      await product.save();
+    } catch (rollbackErr) {
+      console.error(
+        `[Product] CRITICAL CONSISTENCY ERROR: Failed to rollback soft delete for product ${product._id.toString()} after category count failure:`,
+        rollbackErr
+      );
+    }
+    throw err;
+  }
 };

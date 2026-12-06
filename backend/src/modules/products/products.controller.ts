@@ -36,3 +36,18 @@ export const getAllProducts = asyncHandler(
     });
   }
 );
+
+/**
+ * Soft delete a product (Admin / Superadmin)
+ * Route: DELETE /api/v1/admin/products/:id
+ */
+export const deleteProduct = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    await productsService.deleteProduct(req.params.id as string);
+
+    res.status(200).json({
+      success: true,
+      message: 'Product deleted successfully.',
+    });
+  }
+);

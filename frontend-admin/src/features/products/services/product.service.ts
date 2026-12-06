@@ -32,5 +32,12 @@ export const productService = {
     );
     return response.data;
   },
+
+  deleteProduct: async (id: string): Promise<ApiResponse<void>> => {
+    const response = await apiClient.delete<ApiResponse<void>>(
+      API_ENDPOINTS.ADMIN.PRODUCTS.BY_ID(id)
+    );
+    return response.data;
+  },
 };
 

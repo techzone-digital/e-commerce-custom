@@ -121,6 +121,14 @@ const productSchema = new Schema<IProductDocument>(
       of: String,
       default: {},
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   } as SchemaDefinition<IProductDocument>,
   {
     timestamps: true,

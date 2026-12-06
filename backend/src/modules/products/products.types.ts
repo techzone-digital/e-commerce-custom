@@ -28,6 +28,8 @@ export interface IProduct {
   isNew: boolean;
   isFeatured: boolean;
   specifications: Record<string, string>;
+  isDeleted: boolean;
+  deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

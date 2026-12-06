@@ -1,0 +1,36 @@
+import { apiClient } from '@/services/api/client';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
+import { ApiResponse } from '@/types/api.types';
+import {
+  ApiProduct,
+  GetProductsQueryParams,
+  GetProductsResponse,
+} from '../types/product.types';
+
+export const productService = {
+  getAllProducts: async (
+    params?: GetProductsQueryParams
+  ): Promise<ApiResponse<GetProductsResponse>> => {
+    const response = await apiClient.get<ApiResponse<GetProductsResponse>>(
+      API_ENDPOINTS.ADMIN.PRODUCTS.BASE,
+      { params }
+    );
+    return response.data;
+  },
+
+  createProduct: async (
+    formData: FormData
+  ): Promise<ApiResponse<{ product: ApiProduct }>> => {
+    const response = await apiClient.post<ApiResponse<{ product: ApiProduct }>>(
+      API_ENDPOINTS.ADMIN.PRODUCTS.BASE,
+      formData,
+      {
+        headers: {
+          'Content-Type': undefined,
+        },
+      }
+    );
+    return response.data;
+  },
+};
+

@@ -98,12 +98,6 @@ export const createProductSchema = z.object({
         .toLowerCase()
         .regex(SLUG_REGEX, 'Slug must contain only lowercase letters, numbers, and hyphens')
         .optional(),
-      sku: z
-        .string({ required_error: 'SKU is required' })
-        .trim()
-        .toUpperCase()
-        .min(1, 'SKU cannot be empty')
-        .max(60, 'SKU cannot exceed 60 characters'),
       description: z
         .string()
         .trim()

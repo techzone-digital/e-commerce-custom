@@ -3,12 +3,14 @@ import { ROLES } from '../../constants/roles.js';
 import { authenticate, authorize } from '../../middleware/auth.middleware.js';
 import { uploadMultipleImages } from '../../middleware/upload.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
-import { createProduct } from './products.controller.js';
-import { createProductSchema } from './products.validation.js';
+import { createProduct, getAllProducts } from './products.controller.js';
+import { createProductSchema, getProductsQuerySchema } from './products.validation.js';
 
 const router = Router();
 
 router.use(authenticate, authorize(ROLES.ADMIN, ROLES.SUPERADMIN));
+
+router.get('/', validate(getProductsQuerySchema), getAllProducts);
 
 router.post(
   '/',

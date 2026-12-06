@@ -3,7 +3,7 @@ import { ZodSchema, ZodError } from 'zod';
 import { AppError } from '../utils/appError.js';
 
 export const validate = (schema: ZodSchema) => {
-  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const validatedData = await schema.parseAsync({
         body: req.body,
@@ -12,6 +12,9 @@ export const validate = (schema: ZodSchema) => {
       });
       if (validatedData.body !== undefined) {
         req.body = validatedData.body;
+      }
+      if (validatedData.query !== undefined) {
+        res.locals.validatedQuery = validatedData.query;
       }
       next();
     } catch (error) {

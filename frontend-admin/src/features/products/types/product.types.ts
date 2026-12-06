@@ -12,6 +12,65 @@ export type FulfilmentType = 'Ready to Ship' | 'Made to Order';
 
 export type ProductStatus = 'Active' | 'Inactive' | 'Draft';
 
+export type BackendProductStatus = 'active' | 'inactive' | 'draft';
+
+export interface ProductImage {
+  url: string;
+  publicId: string;
+}
+
+export type AdminProductSortOption =
+  | 'newest'
+  | 'oldest'
+  | 'price-asc'
+  | 'price-desc';
+
+export interface ApiProduct {
+  id: string;
+  name: string;
+  slug: string;
+  sku: string;
+  description: string;
+  categoryId: string;
+  material: ProductMaterial;
+  price: number;
+  mrp?: number;
+  images: ProductImage[];
+  fulfilmentType: FulfilmentType;
+  stockQuantity: number | null;
+  productionTime: number | null;
+  customisationAvailable: boolean;
+  customisationDetails: string | null;
+  status: BackendProductStatus;
+  isNew: boolean;
+  isFeatured: boolean;
+  specifications: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GetProductsQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  categoryId?: string;
+  fulfilmentType?: FulfilmentType;
+  status?: BackendProductStatus;
+  sort?: AdminProductSortOption;
+}
+
+export interface ProductPagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface GetProductsResponse {
+  products: ApiProduct[];
+  pagination: ProductPagination;
+}
+
 export type SortOption =
   | 'featured'
   | 'newest'

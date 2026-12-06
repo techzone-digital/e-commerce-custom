@@ -3,15 +3,24 @@ import { Category } from '../categories/categories.model.js';
 import { deleteImage, uploadImage } from '../../services/image.service.js';
 import { AppError } from '../../utils/appError.js';
 import { Product } from './products.model.js';
+import { getNextSequence } from './counter.model.js';
 import {
   CreateProductDTO,
   IProductDocument,
   IProductImage,
+  PaginatedProductsResponse,
   ProductResponse,
 } from './products.types.js';
+import { GetProductsQueryInput } from './products.validation.js';
 
 const PRODUCTS_IMAGE_FOLDER = 'shivam-crafts/products';
 const MAX_PRODUCT_IMAGES = 5;
+const PRODUCT_SKU_COUNTER_ID = 'product_sku';
+
+const generateNextSku = async (): Promise<string> => {
+  const seq = await getNextSequence(PRODUCT_SKU_COUNTER_ID);
+  return `SC-${String(seq).padStart(6, '0')}`;
+};
 
 const generateSlug = (value: string): string =>
   value
@@ -126,11 +135,7 @@ export const createProduct = async (
     throw new AppError(`A product can have at most ${MAX_PRODUCT_IMAGES} images.`, 400);
   }
 
-  const sku = data.sku.trim().toUpperCase();
-  const existingSku = await Product.findOne({ sku });
-  if (existingSku) {
-    throw new AppError('A product with this SKU already exists.', 409);
-  }
+  const sku = await generateNextSku();
 
   let slug: string;
   if (data.slug) {
@@ -228,4 +233,57 @@ export const createProduct = async (
 
     throw dbError;
   }
+};
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const SORT_MAP: Record<GetProductsQueryInput['sort'], Record<string, 1 | -1>> = {
+  newest: { createdAt: -1 },
+  oldest: { createdAt: 1 },
+  'price-asc': { price: 1 },
+  'price-desc': { price: -1 },
+};
+
+export const getAllProducts = async (
+  query: GetProductsQueryInput
+): Promise<PaginatedProductsResponse> => {
+  const { page, limit, search, categoryId, fulfilmentType, status, sort } = query;
+
+  const filter: Record<string, unknown> = {};
+
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [{ name: regex }, { sku: regex }];
+  }
+
+  if (categoryId) {
+    filter.categoryId = new Types.ObjectId(categoryId);
+  }
+
+  if (fulfilmentType) {
+    filter.fulfilmentType = fulfilmentType;
+  }
+
+  if (status) {
+    filter.status = status;
+  }
+
+  const skip = (page - 1) * limit;
+  const sortOrder = SORT_MAP[sort];
+
+  const [docs, total] = await Promise.all([
+    Product.find(filter).sort(sortOrder).skip(skip).limit(limit),
+    Product.countDocuments(filter),
+  ]);
+
+  return {
+    products: docs.map(toProductResponse),
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
 };

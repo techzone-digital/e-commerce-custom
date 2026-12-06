@@ -1,13 +1,16 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { X, Upload, Trash2, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { X, Upload, Trash2, Image as ImageIcon, Loader2, AlertCircle } from 'lucide-react';
 import {
+  BackendProductStatus,
   FulfilmentType,
   Product,
   ProductCategory,
   ProductMaterial,
   ProductStatus,
 } from '../types/product.types';
-import { MOCK_CATEGORIES } from '../../categories/data/mockCategories';
+import { productService } from '../services/product.service';
+import { categoryService } from '../../categories/services/category.service';
+import { Category } from '../../categories/types/category.types';
 
 interface AddProductModalProps {
   isOpen: boolean;
@@ -47,33 +50,33 @@ const DEFAULT_SPEC_FIELDS: SpecFieldConfig[] = [
 ];
 
 const CATEGORY_SPEC_FIELDS: Record<string, SpecFieldConfig[]> = {
-  'cat-malas': [
+  malas: [
     { key: 'beadSize', label: 'Bead Size', placeholder: 'e.g., 8mm' },
     { key: 'beadCount', label: 'Bead Count', placeholder: 'e.g., 108 beads' },
     { key: 'length', label: 'Length', placeholder: 'e.g., 42 inches' },
   ],
-  'cat-rings': [
+  rings: [
     { key: 'goldPurity', label: 'Gold Purity', placeholder: 'e.g., 22K (916 BIS)' },
     { key: 'weight', label: 'Weight', placeholder: 'e.g., 8.2 grams' },
     { key: 'ringSize', label: 'Ring Size', placeholder: 'e.g., Size 14' },
   ],
-  'cat-chains': [
+  chains: [
     { key: 'goldPurity', label: 'Gold Purity', placeholder: 'e.g., 22K (916 BIS)' },
     { key: 'weight', label: 'Weight', placeholder: 'e.g., 16.5 grams' },
     { key: 'chainLength', label: 'Chain Length', placeholder: 'e.g., 22 inches' },
   ],
-  'cat-bangles': [
+  bangles: [
     { key: 'materialPurity', label: 'Material/Purity', placeholder: 'e.g., 22K Yellow Gold' },
     { key: 'weight', label: 'Weight', placeholder: 'e.g., 24.2 grams' },
     { key: 'bangleSize', label: 'Bangle Size', placeholder: 'e.g., 2.6' },
   ],
-  'cat-earrings': [
+  earrings: [
     { key: 'silverPurity', label: 'Purity', placeholder: 'e.g., 925 Sterling Silver' },
     { key: 'weight', label: 'Weight', placeholder: 'e.g., 28.4 grams' },
     { key: 'dimensions', label: 'Dimensions', placeholder: 'e.g., 6.5 cm drop' },
   ],
-  'cat-necklaces': DEFAULT_SPEC_FIELDS,
-  'cat-bracelets': DEFAULT_SPEC_FIELDS,
+  necklaces: DEFAULT_SPEC_FIELDS,
+  bracelets: DEFAULT_SPEC_FIELDS,
 };
 
 const MATERIALS: ProductMaterial[] = ['Gold', 'Silver', 'Spadika'];
@@ -83,14 +86,18 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   onClose,
   onAddProduct,
   onUpdateProduct,
-  existingProducts,
+  existingProducts: _existingProducts,
   editingProduct = null,
 }) => {
-  const categoryOptions = MOCK_CATEGORIES;
+  const [categoryOptions, setCategoryOptions] = useState<Category[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
-  const [category, setCategory] = useState<string>(categoryOptions[0]?.id ?? '');
+  const [category, setCategory] = useState<string>('');
   const [material, setMaterial] = useState<ProductMaterial>('Gold');
   const [mrp, setMrp] = useState('');
   const [price, setPrice] = useState('');
@@ -102,6 +109,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [customisationAvailable, setCustomisationAvailable] = useState(false);
   const [customisationDetails, setCustomisationDetails] = useState('');
   const [status, setStatus] = useState<ProductStatus>('Draft');
+  const [primaryImageFile, setPrimaryImageFile] = useState<File | null>(null);
+  const [secondaryImageFile, setSecondaryImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [secondaryImagePreview, setSecondaryImagePreview] = useState('');
   const [description, setDescription] = useState('');
@@ -109,6 +118,59 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
   const primaryFileInputRef = useRef<HTMLInputElement | null>(null);
   const secondaryFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let isMounted = true;
+    setCategoriesLoading(true);
+    setCategoriesError(null);
+    categoryService
+      .getAllCategories()
+      .then((res) => {
+        if (!isMounted) return;
+        if (res.success && res.data?.categories) {
+          const activeCats = res.data.categories.filter(
+            (cat) => cat.status === 'active'
+          );
+          setCategoryOptions(activeCats);
+          if (!editingProduct && activeCats.length > 0) {
+            setCategory((prev) => prev || activeCats[0].id);
+          }
+        } else {
+          setCategoriesError(res.message || 'Failed to load categories.');
+        }
+      })
+      .catch((err: unknown) => {
+        if (!isMounted) return;
+        const msg =
+          (err as { response?: { data?: { message?: string } } })?.response
+            ?.data?.message || 'Failed to load categories.';
+        setCategoriesError(msg);
+      })
+      .finally(() => {
+        if (isMounted) setCategoriesLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, editingProduct]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
+  useEffect(() => {
+    return () => {
+      if (secondaryImagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(secondaryImagePreview);
+      }
+    };
+  }, [secondaryImagePreview]);
 
   useEffect(() => {
     if (isOpen) {
@@ -163,11 +225,14 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setCustomisationAvailable(false);
         setCustomisationDetails('');
         setStatus('Draft');
+        setPrimaryImageFile(null);
+        setSecondaryImageFile(null);
         setImagePreview('');
         setSecondaryImagePreview('');
         setDescription('');
       }
       setErrors({});
+      setSubmitError(null);
       if (primaryFileInputRef.current) {
         primaryFileInputRef.current.value = '';
       }
@@ -176,6 +241,16 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       }
     }
   }, [isOpen, editingProduct]);
+
+  const selectedCategoryObj = useMemo(
+    () => categoryOptions.find((c) => c.id === category),
+    [categoryOptions, category]
+  );
+
+  const currentSpecFields =
+    (selectedCategoryObj?.slug &&
+      CATEGORY_SPEC_FIELDS[selectedCategoryObj.slug]) ||
+    DEFAULT_SPEC_FIELDS;
 
   if (!isOpen) return null;
 
@@ -209,26 +284,25 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     }
 
     setErrors((prev) => ({ ...prev, [errorKey]: undefined }));
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        if (target === 'primary') {
-          setImagePreview(reader.result);
-        } else {
-          setSecondaryImagePreview(reader.result);
-        }
-      }
-    };
-    reader.readAsDataURL(file);
+    const objectUrl = URL.createObjectURL(file);
+    if (target === 'primary') {
+      setPrimaryImageFile(file);
+      setImagePreview(objectUrl);
+    } else {
+      setSecondaryImageFile(file);
+      setSecondaryImagePreview(objectUrl);
+    }
   };
 
   const handleRemoveImage = (target: 'primary' | 'secondary') => {
     if (target === 'primary') {
+      setPrimaryImageFile(null);
       setImagePreview('');
       if (primaryFileInputRef.current) {
         primaryFileInputRef.current.value = '';
       }
     } else {
+      setSecondaryImageFile(null);
       setSecondaryImagePreview('');
       if (secondaryFileInputRef.current) {
         secondaryFileInputRef.current.value = '';
@@ -260,21 +334,6 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
     if (!name.trim()) {
       nextErrors.name = 'Product name is required.';
-    }
-
-    const otherProducts = editingProduct
-      ? existingProducts.filter((p) => p.id !== editingProduct.id)
-      : existingProducts;
-
-    const trimmedSku = sku.trim();
-    if (!trimmedSku) {
-      nextErrors.sku = 'SKU is required.';
-    } else if (
-      otherProducts.some(
-        (p) => p.sku.toLowerCase() === trimmedSku.toLowerCase()
-      )
-    ) {
-      nextErrors.sku = 'SKU must be unique.';
     }
 
     if (!category) {
@@ -347,59 +406,144 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!validate()) return;
 
-    const activeSpecFields = CATEGORY_SPEC_FIELDS[category] ?? DEFAULT_SPEC_FIELDS;
     const cleanedSpecs: Record<string, string> = {};
-    for (const field of activeSpecFields) {
+    for (const field of currentSpecFields) {
       const val = (specValues[field.key] ?? '').trim();
       if (val) {
         cleanedSpecs[field.label] = val;
       }
     }
 
-    const baseProduct: Product = {
-      ...(editingProduct ?? {}),
-      id: editingProduct ? editingProduct.id : `prod-${Date.now()}`,
-      sku: sku.trim(),
-      name: name.trim(),
-      categoryId: category,
-      categoryName: categoryOptions.find((c) => c.id === category)?.name ?? category,
-      material,
-      mrp: mrp.trim() ? Number(mrp.trim()) : undefined,
-      price: Number(price),
-      image: imagePreview,
-      secondaryImage: secondaryImagePreview || undefined,
-      fulfilmentType,
-      status,
-      stockQuantity:
-        fulfilmentType === 'Ready to Ship'
-          ? Number(stockQuantity.trim())
-          : null,
-      productionTime:
-        fulfilmentType === 'Made to Order'
-          ? Number(productionTime.trim())
-          : null,
-      customisationAvailable,
-      customisationDetails: customisationAvailable
-        ? customisationDetails.trim()
-        : null,
-      description: description.trim() || undefined,
-      specifications:
-        Object.keys(cleanedSpecs).length > 0 ? cleanedSpecs : undefined,
-    };
-
     if (editingProduct && onUpdateProduct) {
+      const baseProduct: Product = {
+        ...editingProduct,
+        id: editingProduct.id,
+        sku: sku.trim(),
+        name: name.trim(),
+        categoryId: category,
+        categoryName: selectedCategoryObj?.name ?? category,
+        material,
+        mrp: mrp.trim() ? Number(mrp.trim()) : undefined,
+        price: Number(price),
+        image: imagePreview,
+        secondaryImage: secondaryImagePreview || undefined,
+        fulfilmentType,
+        status,
+        stockQuantity:
+          fulfilmentType === 'Ready to Ship'
+            ? Number(stockQuantity.trim())
+            : null,
+        productionTime:
+          fulfilmentType === 'Made to Order'
+            ? Number(productionTime.trim())
+            : null,
+        customisationAvailable,
+        customisationDetails: customisationAvailable
+          ? customisationDetails.trim()
+          : null,
+        description: description.trim() || undefined,
+        specifications:
+          Object.keys(cleanedSpecs).length > 0 ? cleanedSpecs : undefined,
+      };
       onUpdateProduct(baseProduct);
-    } else {
-      onAddProduct(baseProduct);
+      onClose();
+      return;
     }
-    onClose();
-  };
 
-  const currentSpecFields = CATEGORY_SPEC_FIELDS[category] ?? DEFAULT_SPEC_FIELDS;
+    if (!primaryImageFile) {
+      setErrors((prev) => ({
+        ...prev,
+        image: 'Primary product image is required.',
+      }));
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('name', name.trim());
+    formData.append('categoryId', category);
+    formData.append('material', material);
+    formData.append('price', String(Number(price)));
+    if (mrp.trim()) {
+      formData.append('mrp', String(Number(mrp.trim())));
+    }
+    if (description.trim()) {
+      formData.append('description', description.trim());
+    }
+    formData.append('fulfilmentType', fulfilmentType);
+    if (fulfilmentType === 'Ready to Ship') {
+      formData.append('stockQuantity', String(Number(stockQuantity.trim())));
+    } else {
+      formData.append('productionTime', String(Number(productionTime.trim())));
+    }
+    formData.append('customisationAvailable', String(customisationAvailable));
+    if (customisationAvailable && customisationDetails.trim()) {
+      formData.append('customisationDetails', customisationDetails.trim());
+    }
+    formData.append(
+      'status',
+      status.toLowerCase() as BackendProductStatus
+    );
+    if (Object.keys(cleanedSpecs).length > 0) {
+      formData.append('specifications', JSON.stringify(cleanedSpecs));
+    }
+    formData.append('images', primaryImageFile);
+    if (secondaryImageFile) {
+      formData.append('images', secondaryImageFile);
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const response = await productService.createProduct(formData);
+      if (response.success && response.data?.product) {
+        const created = response.data.product;
+        const createdUiProduct: Product = {
+          id: created.id,
+          sku: created.sku,
+          name: created.name,
+          categoryId: created.categoryId,
+          categoryName: selectedCategoryObj?.name ?? created.categoryId,
+          material: created.material,
+          price: created.price,
+          mrp: created.mrp,
+          image: created.images[0]?.url ?? '',
+          secondaryImage: created.images[1]?.url,
+          fulfilmentType: created.fulfilmentType,
+          stockQuantity: created.stockQuantity,
+          productionTime: created.productionTime,
+          customisationAvailable: created.customisationAvailable,
+          customisationDetails: created.customisationDetails,
+          status:
+            created.status === 'active'
+              ? 'Active'
+              : created.status === 'inactive'
+                ? 'Inactive'
+                : 'Draft',
+          isNew: created.isNew,
+          isFeatured: created.isFeatured,
+          description: created.description,
+          specifications: created.specifications,
+        };
+        onAddProduct(createdUiProduct);
+        onClose();
+      } else {
+        setSubmitError(response.message || 'Failed to create product.');
+      }
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ||
+        (err instanceof Error ? err.message : 'Failed to create product.');
+      setSubmitError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div
@@ -466,26 +610,20 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 )}
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-text-main mb-1.5">
-                  SKU <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={sku}
-                  onChange={(e) => {
-                    setSku(e.target.value);
-                    if (errors.sku) {
-                      setErrors((prev) => ({ ...prev, sku: undefined }));
-                    }
-                  }}
-                  placeholder="e.g., SC-GR-GD-004"
-                  className="w-full px-3 py-2 text-xs font-mono bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
-                />
-                {errors.sku && (
-                  <p className="text-[11px] text-red-500 mt-1">{errors.sku}</p>
-                )}
-              </div>
+              {editingProduct && (
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    SKU
+                  </label>
+                  <input
+                    type="text"
+                    value={sku}
+                    readOnly
+                    disabled
+                    className="w-full px-3 py-2 text-xs font-mono bg-bg border border-border rounded-md text-text-secondary opacity-75 cursor-not-allowed"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-text-main mb-1.5">
@@ -496,14 +634,26 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                   onChange={(e) =>
                     handleCategoryChange(e.target.value as CategoryOption)
                   }
-                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+                  disabled={categoriesLoading || categoryOptions.length === 0}
+                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors disabled:opacity-60"
                 >
-                  {categoryOptions.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
+                  {categoriesLoading ? (
+                    <option value="">Loading categories...</option>
+                  ) : categoryOptions.length === 0 ? (
+                    <option value="">No active categories available</option>
+                  ) : (
+                    categoryOptions.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))
+                  )}
                 </select>
+                {categoriesError && (
+                  <p className="text-[11px] text-red-500 mt-1">
+                    {categoriesError}
+                  </p>
+                )}
                 {errors.category && (
                   <p className="text-[11px] text-red-500 mt-1">
                     {errors.category}
@@ -885,20 +1035,36 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             </div>
           </div>
 
+          {submitError && (
+            <div className="flex items-start gap-2 p-3 rounded-md bg-red-500/10 border border-red-500/30 text-xs text-red-600 dark:text-red-400">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           {/* Modal Footer */}
           <div className="pt-4 border-t border-border flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-text-secondary hover:text-text-main hover:bg-bg transition-colors"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-text-secondary hover:text-text-main hover:bg-bg transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium hover:bg-primary/90 transition-colors"
+              disabled={isSubmitting || categoriesLoading || categoryOptions.length === 0}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {editingProduct ? 'Save Changes' : 'Add Product'}
+              {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>
+                {isSubmitting
+                  ? 'Saving...'
+                  : editingProduct
+                    ? 'Save Changes'
+                    : 'Add Product'}
+              </span>
             </button>
           </div>
         </form>

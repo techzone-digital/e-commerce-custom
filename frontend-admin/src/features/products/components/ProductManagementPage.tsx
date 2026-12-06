@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Plus,
   Package,
@@ -10,21 +10,70 @@ import {
   ImageOff,
   Search,
   X,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import {
+  ApiProduct,
+  BackendProductStatus,
   FulfilmentType,
+  GetProductsQueryParams,
   Product,
   ProductCategory,
+  ProductPagination,
   ProductStatus,
 } from '../types/product.types';
-import { MOCK_PRODUCTS } from '../data/mockProducts';
+import { productService } from '../services/product.service';
+import { categoryService } from '../../categories/services/category.service';
+import { Category } from '../../categories/types/category.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
 import { AddProductModal } from './AddProductModal';
 
 const ITEMS_PER_PAGE = 5;
 
+const STATUS_FROM_BACKEND: Record<BackendProductStatus, ProductStatus> = {
+  active: 'Active',
+  inactive: 'Inactive',
+  draft: 'Draft',
+};
+
+const mapApiProductToUi = (
+  apiProduct: ApiProduct,
+  categoryNameMap: Map<string, string>
+): Product => ({
+  id: apiProduct.id,
+  sku: apiProduct.sku,
+  name: apiProduct.name,
+  categoryId: apiProduct.categoryId,
+  categoryName: categoryNameMap.get(apiProduct.categoryId) ?? apiProduct.categoryId,
+  material: apiProduct.material,
+  price: apiProduct.price,
+  mrp: apiProduct.mrp,
+  image: apiProduct.images[0]?.url ?? '',
+  secondaryImage: apiProduct.images[1]?.url,
+  fulfilmentType: apiProduct.fulfilmentType,
+  stockQuantity: apiProduct.stockQuantity,
+  productionTime: apiProduct.productionTime,
+  customisationAvailable: apiProduct.customisationAvailable,
+  customisationDetails: apiProduct.customisationDetails,
+  status: STATUS_FROM_BACKEND[apiProduct.status] ?? 'Draft',
+  isNew: apiProduct.isNew,
+  isFeatured: apiProduct.isFeatured,
+  description: apiProduct.description,
+  specifications: apiProduct.specifications,
+});
+
 export const ProductManagementPage: React.FC = () => {
-  const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [pagination, setPagination] = useState<ProductPagination>({
+    total: 0,
+    page: 1,
+    limit: ITEMS_PER_PAGE,
+    totalPages: 1,
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -41,69 +90,113 @@ export const ProductManagementPage: React.FC = () => {
   const [customisableOnly, setCustomisableOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const categoryOptions = useMemo(
-    () =>
-      Array.from(
-        products.reduce((map, p) => {
-          if (!map.has(p.categoryId)) {
-            map.set(p.categoryId, {
-              id: p.categoryId,
-              name: p.categoryName ?? p.categoryId,
-            });
-          }
-          return map;
-        }, new Map<string, { id: string; name: string }>()).values()
-      ),
-    [products]
-  );
+  useEffect(() => {
+    let isMounted = true;
+    categoryService
+      .getAllCategories()
+      .then((res) => {
+        if (isMounted && res.success && res.data?.categories) {
+          setCategories(res.data.categories);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: categoryId fallback will be used if categories fail to load
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
-  const summary = useMemo(() => {
-    const total = products.length;
-    const active = products.filter((p) => p.status === 'Active').length;
-    const inactive = products.filter((p) => p.status === 'Inactive').length;
-    const draft = products.filter((p) => p.status === 'Draft').length;
-    return { total, active, inactive, draft };
-  }, [products]);
+  const categoryNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    categories.forEach((cat) => map.set(cat.id, cat.name));
+    return map;
+  }, [categories]);
 
-  const filteredProducts = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return products.filter((product) => {
-      const matchesSearch =
-        !query ||
-        product.name.toLowerCase().includes(query) ||
-        product.sku.toLowerCase().includes(query);
+  const categoryOptions = useMemo(() => {
+    if (categories.length > 0) {
+      return categories.map((cat) => ({ id: cat.id, name: cat.name }));
+    }
+    return Array.from(
+      products.reduce((map, p) => {
+        if (!map.has(p.categoryId)) {
+          map.set(p.categoryId, {
+            id: p.categoryId,
+            name: p.categoryName ?? p.categoryId,
+          });
+        }
+        return map;
+      }, new Map<string, { id: string; name: string }>()).values()
+    );
+  }, [categories, products]);
 
-      const matchesCategory =
-        selectedCategory === 'All' || product.categoryId === selectedCategory;
+  const fetchProducts = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const params: GetProductsQueryParams = {
+        page: currentPage,
+        limit: ITEMS_PER_PAGE,
+      };
+      if (searchQuery.trim()) {
+        params.search = searchQuery.trim();
+      }
+      if (selectedCategory !== 'All') {
+        params.categoryId = selectedCategory;
+      }
+      if (selectedFulfilment !== 'All') {
+        params.fulfilmentType = selectedFulfilment;
+      }
+      if (selectedStatus !== 'All') {
+        params.status = selectedStatus.toLowerCase() as BackendProductStatus;
+      }
 
-      const matchesFulfilment =
-        selectedFulfilment === 'All' ||
-        product.fulfilmentType === selectedFulfilment;
-
-      const matchesStatus =
-        selectedStatus === 'All' || product.status === selectedStatus;
-
-      const matchesCustomisable =
-        !customisableOnly || product.customisationAvailable;
-
-      return (
-        matchesSearch &&
-        matchesCategory &&
-        matchesFulfilment &&
-        matchesStatus &&
-        matchesCustomisable
-      );
-    });
+      const response = await productService.getAllProducts(params);
+      if (response.success && response.data) {
+        const mapped = response.data.products.map((p) =>
+          mapApiProductToUi(p, categoryNameMap)
+        );
+        setProducts(mapped);
+        setPagination(response.data.pagination);
+      } else {
+        setError(response.message || 'Failed to load products.');
+      }
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ||
+        (err instanceof Error ? err.message : 'Failed to load products.');
+      setError(message);
+    } finally {
+      setIsLoading(false);
+    }
   }, [
-    products,
+    currentPage,
     searchQuery,
     selectedCategory,
     selectedFulfilment,
     selectedStatus,
-    customisableOnly,
+    categoryNameMap,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
+  const summary = useMemo(() => {
+    const total = pagination.total;
+    const active = products.filter((p) => p.status === 'Active').length;
+    const inactive = products.filter((p) => p.status === 'Inactive').length;
+    const draft = products.filter((p) => p.status === 'Draft').length;
+    return { total, active, inactive, draft };
+  }, [pagination.total, products]);
+
+  const filteredProducts = useMemo(() => {
+    if (!customisableOnly) return products;
+    return products.filter((product) => product.customisationAvailable);
+  }, [products, customisableOnly]);
+
+  const totalPages = Math.max(1, pagination.totalPages);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -115,10 +208,7 @@ export const ProductManagementPage: React.FC = () => {
     }
   }, [currentPage, totalPages]);
 
-  const paginatedProducts = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [filteredProducts, currentPage]);
+  const paginatedProducts = filteredProducts;
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
@@ -135,9 +225,9 @@ export const ProductManagementPage: React.FC = () => {
     setCustomisableOnly(false);
   };
 
-  const handleAddProduct = (newProduct: Product) => {
-    setProducts((prev) => [newProduct, ...prev]);
+  const handleAddProduct = (_newProduct: Product) => {
     setCurrentPage(1);
+    fetchProducts();
   };
 
   const handleUpdateProduct = (updatedProduct: Product) => {
@@ -367,6 +457,28 @@ export const ProductManagementPage: React.FC = () => {
 
       {/* ── Products Table & Cards Container ───────────────────── */}
       <div className="bg-surface border border-border rounded-lg overflow-hidden">
+        {isLoading ? (
+          <div className="py-16 px-4 text-center flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
+            <p className="text-xs text-text-secondary">Loading products...</p>
+          </div>
+        ) : error ? (
+          <div className="py-16 px-4 text-center flex flex-col items-center justify-center gap-3">
+            <AlertCircle className="w-6 h-6 text-red-500" />
+            <p className="text-sm text-text-main font-medium">
+              Unable to load products
+            </p>
+            <p className="text-xs text-text-secondary max-w-md">{error}</p>
+            <button
+              type="button"
+              onClick={fetchProducts}
+              className="mt-1 px-4 py-2 rounded-md bg-primary text-surface text-xs font-medium hover:bg-primary/90 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <>
         {/* ── Desktop Table ──────────────────────────────────────── */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -604,13 +716,13 @@ export const ProductManagementPage: React.FC = () => {
         </div>
 
         {/* ── Pagination ─────────────────────────────────────────── */}
-        {filteredProducts.length > 0 && (
+        {pagination.total > 0 && (
           <div className="border-t border-border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-bg/40">
             <p className="text-xs text-text-secondary">
               Page <span className="font-medium text-text-main">{currentPage}</span> of{' '}
               <span className="font-medium text-text-main">{totalPages}</span> &middot;{' '}
-              <span className="font-medium text-text-main">{filteredProducts.length}</span>{' '}
-              {filteredProducts.length === 1 ? 'product' : 'products'}
+              <span className="font-medium text-text-main">{pagination.total}</span>{' '}
+              {pagination.total === 1 ? 'product' : 'products'}
             </p>
 
             <div className="flex items-center gap-2">
@@ -632,6 +744,8 @@ export const ProductManagementPage: React.FC = () => {
               </button>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
 

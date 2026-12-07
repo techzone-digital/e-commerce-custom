@@ -8,7 +8,12 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ): void => {
-  const statusCode = err instanceof AppError ? err.statusCode : 500;
+  const statusCode =
+    err instanceof AppError
+      ? err.statusCode
+      : err.name === 'ValidationError' || err.name === 'CastError'
+        ? 400
+        : 500;
   const message = err.message || 'Internal Server Error';
   const isDevelopment = (process.env.NODE_ENV || config.env) === 'development';
 

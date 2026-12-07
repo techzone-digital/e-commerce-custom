@@ -385,17 +385,17 @@ export const ProductManagementPage: React.FC = () => {
       </div>
 
       {/* ── Search & Filters ───────────────────────────────────── */}
-      <div className="bg-surface border border-border rounded-lg p-4">
-        <div className="flex flex-col lg:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
+      <div className="bg-surface border border-border rounded-lg p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="relative w-full flex-1 min-w-0">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by product name or SKU..."
               aria-label="Search products by name or SKU"
-              className="w-full pl-9 pr-9 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+              className="w-full min-w-0 h-10 pl-9 pr-9 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
             />
             {searchQuery && (
               <button
@@ -409,75 +409,75 @@ export const ProductManagementPage: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:w-auto">
-            <select
-              value={selectedCategory}
-              onChange={(e) =>
-                setSelectedCategory(
-                  e.target.value as 'All' | Exclude<ProductCategory, 'All Jewellery'>
-                )
-              }
-              aria-label="Filter by category"
-              className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
-            >
-              <option value="All">All Categories</option>
-              {categoryOptions.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={selectedFulfilment}
-              onChange={(e) =>
-                setSelectedFulfilment(
-                  e.target.value as 'All' | FulfilmentType
-                )
-              }
-              aria-label="Filter by fulfilment type"
-              className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
-            >
-              <option value="All">All Fulfilment Types</option>
-              <option value="Ready to Ship">Ready to Ship</option>
-              <option value="Made to Order">Made to Order</option>
-            </select>
-
-            <select
-              value={selectedStatus}
-              onChange={(e) =>
-                setSelectedStatus(e.target.value as 'All' | ProductStatus)
-              }
-              aria-label="Filter by visibility status"
-              className="px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
-            >
-              <option value="All">All Statuses</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-              <option value="Draft">Draft</option>
-            </select>
-
-            <label className="inline-flex items-center gap-2 px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={customisableOnly}
-                onChange={(e) => setCustomisableOnly(e.target.checked)}
-                className="rounded border-border text-primary focus:ring-primary"
-              />
-              <span>Customisable Only</span>
-            </label>
-          </div>
-
           {hasActiveFilters && (
             <button
               type="button"
               onClick={handleClearFilters}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-border text-xs text-text-secondary hover:text-text-main hover:bg-bg transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-md border border-border text-xs text-text-secondary hover:text-text-main hover:bg-bg transition-colors whitespace-nowrap w-full sm:w-auto shrink-0"
             >
               <X className="w-3.5 h-3.5" />
               <span>Clear Filters</span>
             </button>
           )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <select
+            value={selectedCategory}
+            onChange={(e) =>
+              setSelectedCategory(
+                e.target.value as 'All' | Exclude<ProductCategory, 'All Jewellery'>
+              )
+            }
+            aria-label="Filter by category"
+            className="w-full min-w-0 h-10 px-3 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+          >
+            <option value="All">All Categories</option>
+            {categoryOptions.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedFulfilment}
+            onChange={(e) =>
+              setSelectedFulfilment(
+                e.target.value as 'All' | FulfilmentType
+              )
+            }
+            aria-label="Filter by fulfilment type"
+            className="w-full min-w-0 h-10 px-3 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+          >
+            <option value="All">All Fulfilment Types</option>
+            <option value="Ready to Ship">Ready to Ship</option>
+            <option value="Made to Order">Made to Order</option>
+          </select>
+
+          <select
+            value={selectedStatus}
+            onChange={(e) =>
+              setSelectedStatus(e.target.value as 'All' | ProductStatus)
+            }
+            aria-label="Filter by visibility status"
+            className="w-full min-w-0 h-10 px-3 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+            <option value="Draft">Draft</option>
+          </select>
+
+          <label className="inline-flex items-center gap-2 w-full min-w-0 h-10 px-3 text-xs bg-bg border border-border rounded-md text-text-main cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={customisableOnly}
+              onChange={(e) => setCustomisableOnly(e.target.checked)}
+              className="rounded border-border text-primary focus:ring-primary"
+            />
+            <span className="truncate">Customisable Only</span>
+          </label>
         </div>
       </div>
 
@@ -655,7 +655,7 @@ export const ProductManagementPage: React.FC = () => {
           return (
             <div
               key={product.id}
-              className="bg-surface border border-border rounded-lg p-4 space-y-3"
+              className="p-4 space-y-3"
             >
               <div className="flex items-start gap-3">
                 <div className="w-12 h-12 rounded-md overflow-hidden border border-border bg-bg flex-shrink-0 flex items-center justify-center">

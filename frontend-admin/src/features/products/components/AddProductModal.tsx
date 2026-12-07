@@ -131,12 +131,14 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       .then((res) => {
         if (!isMounted) return;
         if (res.success && res.data?.categories) {
-          const activeCats = res.data.categories.filter(
-            (cat) => cat.status === 'active'
+          const availableCats = res.data.categories.filter(
+            (cat) =>
+              cat.status === 'active' ||
+              (Boolean(editingProduct) && cat.id === editingProduct?.categoryId)
           );
-          setCategoryOptions(activeCats);
-          if (!editingProduct && activeCats.length > 0) {
-            setCategory((prev) => prev || activeCats[0].id);
+          setCategoryOptions(availableCats);
+          if (!editingProduct && availableCats.length > 0) {
+            setCategory((prev) => prev || availableCats[0].id);
           }
         } else {
           setCategoriesError(res.message || 'Failed to load categories.');
@@ -169,6 +171,25 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   }, []);
 
   useEffect(() => {
+    if (!isOpen || !editingProduct?.specifications || categoryOptions.length === 0) {
+      return;
+    }
+    const matchedCategory = categoryOptions.find(
+      (c) => c.id === editingProduct.categoryId
+    );
+    const specKey = matchedCategory?.slug ?? editingProduct.categoryId;
+    const fields = CATEGORY_SPEC_FIELDS[specKey] ?? DEFAULT_SPEC_FIELDS;
+    const nextSpecValues: Record<string, string> = {};
+    for (const field of fields) {
+      const val = editingProduct.specifications[field.label];
+      if (val) {
+        nextSpecValues[field.key] = val;
+      }
+    }
+    setSpecValues(nextSpecValues);
+  }, [isOpen, editingProduct, categoryOptions]);
+
+  useEffect(() => {
     if (isOpen) {
       if (editingProduct) {
         setName(editingProduct.name);
@@ -180,7 +201,11 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
         const nextSpecValues: Record<string, string> = {};
         if (editingProduct.specifications) {
-          const fields = CATEGORY_SPEC_FIELDS[editingProduct.categoryId] ?? DEFAULT_SPEC_FIELDS;
+          const matchedCategory = categoryOptions.find(
+            (c) => c.id === editingProduct.categoryId
+          );
+          const specKey = matchedCategory?.slug ?? editingProduct.categoryId;
+          const fields = CATEGORY_SPEC_FIELDS[specKey] ?? DEFAULT_SPEC_FIELDS;
           for (const field of fields) {
             const val = editingProduct.specifications[field.label];
             if (val) {
@@ -744,7 +769,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                   ) : (
                     categoryOptions.map((cat) => (
                       <option key={cat.id} value={cat.id}>
-                        {cat.name}
+                        {cat.status === 'inactive' ? `${cat.name} (Inactive)` : cat.name}
                       </option>
                     ))
                   )}

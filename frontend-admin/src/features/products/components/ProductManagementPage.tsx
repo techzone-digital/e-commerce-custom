@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
 import {
   Plus,
   Package,
@@ -51,6 +52,7 @@ const mapApiProductToUi = (
   mrp: apiProduct.mrp,
   image: apiProduct.images[0]?.url ?? '',
   secondaryImage: apiProduct.images[1]?.url,
+  images: apiProduct.images,
   fulfilmentType: apiProduct.fulfilmentType,
   stockQuantity: apiProduct.stockQuantity,
   productionTime: apiProduct.productionTime,
@@ -77,6 +79,8 @@ export const ProductManagementPage: React.FC = () => {
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<
     'All' | Exclude<ProductCategory, 'All Jewellery'>
@@ -230,10 +234,32 @@ export const ProductManagementPage: React.FC = () => {
     fetchProducts();
   };
 
-  const handleUpdateProduct = (updatedProduct: Product) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
-    );
+  const handleUpdateProduct = (_updatedProduct: Product) => {
+    fetchProducts();
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingProduct || isDeleting) return;
+
+    setIsDeleting(true);
+    setError(null);
+    try {
+      const response = await productService.deleteProduct(deletingProduct.id);
+      if (!response.success) {
+        setError(response.message || 'Failed to delete product.');
+        return;
+      }
+      setDeletingProduct(null);
+      await fetchProducts();
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Failed to delete product.');
+      setError(message);
+      setDeletingProduct(null);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleImageError = (id: string) => {
@@ -583,6 +609,7 @@ export const ProductManagementPage: React.FC = () => {
                         </button>
                         <button
                           type="button"
+                          onClick={() => setDeletingProduct(product)}
                           aria-label={`Delete ${product.name}`}
                           className="p-1.5 rounded-md border border-border text-text-secondary hover:text-red-500 hover:border-red-500/40 transition-colors"
                         >
@@ -703,6 +730,7 @@ export const ProductManagementPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setDeletingProduct(product)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs text-text-secondary hover:text-red-500 hover:border-red-500/40 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -760,6 +788,20 @@ export const ProductManagementPage: React.FC = () => {
         onUpdateProduct={handleUpdateProduct}
         existingProducts={products}
         editingProduct={editingProduct}
+      />
+
+      {/* ── Delete Product Confirmation Modal ──────────────────── */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(deletingProduct)}
+        onClose={() => {
+          if (!isDeleting) setDeletingProduct(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Delete Product?"
+        itemName={deletingProduct?.name ?? ''}
+        description="This action will remove the product from the product listing."
+        isDeleteDisabled={isDeleting}
+        confirmLabel={isDeleting ? 'Deleting...' : 'Delete Product'}
       />
     </div>
   );

@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { X, Upload, Trash2, Image as ImageIcon, Loader2, AlertCircle } from 'lucide-react';
+import { X, Upload, Trash2, Loader2, AlertCircle } from 'lucide-react';
 import {
   BackendProductStatus,
   FulfilmentType,
   Product,
   ProductCategory,
+  ProductImage,
   ProductMaterial,
   ProductStatus,
 } from '../types/product.types';
@@ -80,6 +81,7 @@ const CATEGORY_SPEC_FIELDS: Record<string, SpecFieldConfig[]> = {
 };
 
 const MATERIALS: ProductMaterial[] = ['Gold', 'Silver', 'Spadika'];
+const MAX_PRODUCT_IMAGES = 5;
 
 export const AddProductModal: React.FC<AddProductModalProps> = ({
   isOpen,
@@ -109,15 +111,15 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [customisationAvailable, setCustomisationAvailable] = useState(false);
   const [customisationDetails, setCustomisationDetails] = useState('');
   const [status, setStatus] = useState<ProductStatus>('Draft');
-  const [primaryImageFile, setPrimaryImageFile] = useState<File | null>(null);
-  const [secondaryImageFile, setSecondaryImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState('');
-  const [secondaryImagePreview, setSecondaryImagePreview] = useState('');
+  const [existingImages, setExistingImages] = useState<ProductImage[]>([]);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
 
-  const primaryFileInputRef = useRef<HTMLInputElement | null>(null);
-  const secondaryFileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const imagePreviewsRef = useRef<string[]>([]);
+  imagePreviewsRef.current = imagePreviews;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -158,19 +160,13 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
   useEffect(() => {
     return () => {
-      if (imagePreview.startsWith('blob:')) {
-        URL.revokeObjectURL(imagePreview);
-      }
+      imagePreviewsRef.current.forEach((url) => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
     };
-  }, [imagePreview]);
-
-  useEffect(() => {
-    return () => {
-      if (secondaryImagePreview.startsWith('blob:')) {
-        URL.revokeObjectURL(secondaryImagePreview);
-      }
-    };
-  }, [secondaryImagePreview]);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -208,10 +204,26 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setCustomisationAvailable(editingProduct.customisationAvailable);
         setCustomisationDetails(editingProduct.customisationDetails ?? '');
         setStatus(editingProduct.status);
-        setImagePreview(editingProduct.image);
-        setSecondaryImagePreview(editingProduct.secondaryImage ?? '');
+        const initialExistingImages = editingProduct.images ?? [];
+        setExistingImages(initialExistingImages);
+        setImageFiles([]);
+        setImagePreviews(
+          initialExistingImages.length > 0
+            ? initialExistingImages.map((img) => img.url)
+            : [
+                editingProduct.image,
+                ...(editingProduct.secondaryImage
+                  ? [editingProduct.secondaryImage]
+                  : []),
+              ].filter(Boolean)
+        );
         setDescription(editingProduct.description ?? '');
       } else {
+        imagePreviewsRef.current.forEach((url) => {
+          if (url.startsWith('blob:')) {
+            URL.revokeObjectURL(url);
+          }
+        });
         setName('');
         setSku('');
         setCategory(categoryOptions[0]?.id ?? '');
@@ -225,19 +237,26 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setCustomisationAvailable(false);
         setCustomisationDetails('');
         setStatus('Draft');
-        setPrimaryImageFile(null);
-        setSecondaryImageFile(null);
-        setImagePreview('');
-        setSecondaryImagePreview('');
+        setExistingImages([]);
+        setImageFiles([]);
+        setImagePreviews([]);
         setDescription('');
       }
       setErrors({});
       setSubmitError(null);
-      if (primaryFileInputRef.current) {
-        primaryFileInputRef.current.value = '';
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
       }
-      if (secondaryFileInputRef.current) {
-        secondaryFileInputRef.current.value = '';
+    } else {
+      imagePreviewsRef.current.forEach((url) => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+      if (imagePreviewsRef.current.length > 0) {
+        setExistingImages([]);
+        setImageFiles([]);
+        setImagePreviews([]);
       }
     }
   }, [isOpen, editingProduct]);
@@ -266,47 +285,69 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     setSpecValues((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleImageUpload = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    target: 'primary' | 'secondary'
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(e.target.files ?? []);
+    if (selectedFiles.length === 0) return;
 
-    const errorKey = target === 'primary' ? 'image' : 'secondaryImage';
-
-    if (!file.type.startsWith('image/')) {
+    const validImageFiles = selectedFiles.filter((file) =>
+      file.type.startsWith('image/')
+    );
+    if (validImageFiles.length !== selectedFiles.length) {
       setErrors((prev) => ({
         ...prev,
-        [errorKey]: 'Please select a valid image file.',
+        image: 'Only valid image files are allowed.',
       }));
+    } else {
+      setErrors((prev) => ({ ...prev, image: undefined }));
+    }
+
+    if (validImageFiles.length === 0) {
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
-    setErrors((prev) => ({ ...prev, [errorKey]: undefined }));
-    const objectUrl = URL.createObjectURL(file);
-    if (target === 'primary') {
-      setPrimaryImageFile(file);
-      setImagePreview(objectUrl);
-    } else {
-      setSecondaryImageFile(file);
-      setSecondaryImagePreview(objectUrl);
+    const remainingSlots = MAX_PRODUCT_IMAGES - imagePreviews.length;
+    if (remainingSlots <= 0) {
+      setErrors((prev) => ({
+        ...prev,
+        image: `Maximum of ${MAX_PRODUCT_IMAGES} images allowed.`,
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    let filesToAdd = validImageFiles;
+    if (validImageFiles.length > remainingSlots) {
+      filesToAdd = validImageFiles.slice(0, remainingSlots);
+      setErrors((prev) => ({
+        ...prev,
+        image: `You can upload a maximum of ${MAX_PRODUCT_IMAGES} images. Only the first ${remainingSlots} ${remainingSlots === 1 ? 'image was' : 'images were'} added.`,
+      }));
+    }
+
+    const newUrls = filesToAdd.map((file) => URL.createObjectURL(file));
+    setImageFiles((prev) => [...prev, ...filesToAdd]);
+    setImagePreviews((prev) => [...prev, ...newUrls]);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 
-  const handleRemoveImage = (target: 'primary' | 'secondary') => {
-    if (target === 'primary') {
-      setPrimaryImageFile(null);
-      setImagePreview('');
-      if (primaryFileInputRef.current) {
-        primaryFileInputRef.current.value = '';
-      }
+  const handleRemoveImage = (index: number) => {
+    const urlToRevoke = imagePreviews[index];
+    if (urlToRevoke && urlToRevoke.startsWith('blob:')) {
+      URL.revokeObjectURL(urlToRevoke);
+    }
+    if (index < existingImages.length) {
+      setExistingImages((prev) => prev.filter((_, i) => i !== index));
     } else {
-      setSecondaryImageFile(null);
-      setSecondaryImagePreview('');
-      if (secondaryFileInputRef.current) {
-        secondaryFileInputRef.current.value = '';
-      }
+      const fileIndex = index - existingImages.length;
+      setImageFiles((prev) => prev.filter((_, i) => i !== fileIndex));
+    }
+    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
+    if (errors.image) {
+      setErrors((prev) => ({ ...prev, image: undefined }));
     }
   };
 
@@ -398,8 +439,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         'Customisation details are required when customisation is available.';
     }
 
-    if (!imagePreview.trim()) {
-      nextErrors.image = 'Primary product image is required.';
+    if (imagePreviews.length === 0) {
+      nextErrors.image = 'At least one product image is required.';
     }
 
     setErrors(nextErrors);
@@ -420,45 +461,105 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     }
 
     if (editingProduct && onUpdateProduct) {
-      const baseProduct: Product = {
-        ...editingProduct,
-        id: editingProduct.id,
-        sku: sku.trim(),
-        name: name.trim(),
-        categoryId: category,
-        categoryName: selectedCategoryObj?.name ?? category,
-        material,
-        mrp: mrp.trim() ? Number(mrp.trim()) : undefined,
-        price: Number(price),
-        image: imagePreview,
-        secondaryImage: secondaryImagePreview || undefined,
-        fulfilmentType,
-        status,
-        stockQuantity:
-          fulfilmentType === 'Ready to Ship'
-            ? Number(stockQuantity.trim())
-            : null,
-        productionTime:
-          fulfilmentType === 'Made to Order'
-            ? Number(productionTime.trim())
-            : null,
-        customisationAvailable,
-        customisationDetails: customisationAvailable
-          ? customisationDetails.trim()
-          : null,
-        description: description.trim() || undefined,
-        specifications:
-          Object.keys(cleanedSpecs).length > 0 ? cleanedSpecs : undefined,
-      };
-      onUpdateProduct(baseProduct);
-      onClose();
+      if (existingImages.length + imageFiles.length === 0) {
+        setErrors((prev) => ({
+          ...prev,
+          image: 'At least one product image is required.',
+        }));
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('name', name.trim());
+      formData.append('categoryId', category);
+      formData.append('material', material);
+      formData.append('price', String(Number(price)));
+      if (mrp.trim()) {
+        formData.append('mrp', String(Number(mrp.trim())));
+      }
+      if (description.trim()) {
+        formData.append('description', description.trim());
+      }
+      formData.append('fulfilmentType', fulfilmentType);
+      if (fulfilmentType === 'Ready to Ship') {
+        formData.append('stockQuantity', String(Number(stockQuantity.trim())));
+      } else {
+        formData.append('productionTime', String(Number(productionTime.trim())));
+      }
+      formData.append('customisationAvailable', String(customisationAvailable));
+      if (customisationAvailable && customisationDetails.trim()) {
+        formData.append('customisationDetails', customisationDetails.trim());
+      }
+      formData.append(
+        'status',
+        status.toLowerCase() as BackendProductStatus
+      );
+      if (Object.keys(cleanedSpecs).length > 0) {
+        formData.append('specifications', JSON.stringify(cleanedSpecs));
+      }
+      formData.append('existingImages', JSON.stringify(existingImages));
+      imageFiles.forEach((file) => {
+        formData.append('images', file);
+      });
+
+      setIsSubmitting(true);
+      setSubmitError(null);
+      try {
+        const response = await productService.updateProduct(
+          editingProduct.id,
+          formData
+        );
+        if (response.success && response.data?.product) {
+          const updated = response.data.product;
+          const updatedUiProduct: Product = {
+            id: updated.id,
+            sku: updated.sku,
+            name: updated.name,
+            categoryId: updated.categoryId,
+            categoryName: selectedCategoryObj?.name ?? updated.categoryId,
+            material: updated.material,
+            price: updated.price,
+            mrp: updated.mrp,
+            image: updated.images[0]?.url ?? '',
+            secondaryImage: updated.images[1]?.url,
+            images: updated.images,
+            fulfilmentType: updated.fulfilmentType,
+            stockQuantity: updated.stockQuantity,
+            productionTime: updated.productionTime,
+            customisationAvailable: updated.customisationAvailable,
+            customisationDetails: updated.customisationDetails,
+            status:
+              updated.status === 'active'
+                ? 'Active'
+                : updated.status === 'inactive'
+                  ? 'Inactive'
+                  : 'Draft',
+            isNew: updated.isNew,
+            isFeatured: updated.isFeatured,
+            description: updated.description,
+            specifications: updated.specifications,
+          };
+          onUpdateProduct(updatedUiProduct);
+          onClose();
+        } else {
+          setSubmitError(response.message || 'Failed to update product.');
+        }
+      } catch (err: unknown) {
+        const msg =
+          (err as { response?: { data?: { message?: string } } })?.response
+            ?.data?.message ||
+          (err instanceof Error ? err.message : 'Failed to update product.');
+        setSubmitError(msg);
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
-    if (!primaryImageFile) {
+    if (imageFiles.length === 0) {
       setErrors((prev) => ({
         ...prev,
-        image: 'Primary product image is required.',
+        image: 'At least one product image is required.',
       }));
       return;
     }
@@ -491,10 +592,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     if (Object.keys(cleanedSpecs).length > 0) {
       formData.append('specifications', JSON.stringify(cleanedSpecs));
     }
-    formData.append('images', primaryImageFile);
-    if (secondaryImageFile) {
-      formData.append('images', secondaryImageFile);
-    }
+    imageFiles.forEach((file) => {
+      formData.append('images', file);
+    });
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -903,100 +1003,77 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
           {/* 5. Images */}
           <div className="space-y-4">
-            <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary border-b border-border pb-2">
-              Images
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Primary Image */}
-              <div>
-                <label className="block text-xs font-medium text-text-main mb-1.5">
-                  Primary Product Image <span className="text-red-500">*</span>
-                </label>
-                <input
-                  ref={primaryFileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleImageUpload(e, 'primary')}
-                  className="hidden"
-                />
-                {imagePreview ? (
-                  <div className="relative rounded-md border border-border overflow-hidden bg-bg h-36">
-                    <img
-                      src={imagePreview}
-                      alt="Primary preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveImage('primary')}
-                      aria-label="Remove primary image"
-                      className="absolute top-2 right-2 p-1.5 rounded-md bg-black/60 text-white hover:bg-red-600 transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => primaryFileInputRef.current?.click()}
-                    className="w-full h-36 rounded-md border border-dashed border-border bg-bg/50 hover:border-primary/60 flex flex-col items-center justify-center gap-2 text-text-secondary hover:text-text-main transition-colors"
-                  >
-                    <Upload className="w-5 h-5" />
-                    <span className="text-xs">Upload primary image</span>
-                  </button>
-                )}
-                {errors.image && (
-                  <p className="text-[11px] text-red-500 mt-1">{errors.image}</p>
-                )}
-              </div>
-
-              {/* Secondary Image */}
-              <div>
-                <label className="block text-xs font-medium text-text-main mb-1.5">
-                  Secondary Image{' '}
-                  <span className="text-text-secondary">(optional)</span>
-                </label>
-                <input
-                  ref={secondaryFileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleImageUpload(e, 'secondary')}
-                  className="hidden"
-                />
-                {secondaryImagePreview ? (
-                  <div className="relative rounded-md border border-border overflow-hidden bg-bg h-36">
-                    <img
-                      src={secondaryImagePreview}
-                      alt="Secondary preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveImage('secondary')}
-                      aria-label="Remove secondary image"
-                      className="absolute top-2 right-2 p-1.5 rounded-md bg-black/60 text-white hover:bg-red-600 transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => secondaryFileInputRef.current?.click()}
-                    className="w-full h-36 rounded-md border border-dashed border-border bg-bg/50 hover:border-primary/60 flex flex-col items-center justify-center gap-2 text-text-secondary hover:text-text-main transition-colors"
-                  >
-                    <ImageIcon className="w-5 h-5" />
-                    <span className="text-xs">Upload secondary image</span>
-                  </button>
-                )}
-                {errors.secondaryImage && (
-                  <p className="text-[11px] text-red-500 mt-1">
-                    {errors.secondaryImage}
-                  </p>
-                )}
-              </div>
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary">
+                Images <span className="text-red-500">*</span>
+              </h3>
+              <span className="text-[11px] text-text-secondary">
+                {imagePreviews.length} / {MAX_PRODUCT_IMAGES} uploaded
+              </span>
             </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleImageUpload}
+              disabled={imagePreviews.length >= MAX_PRODUCT_IMAGES}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={imagePreviews.length >= MAX_PRODUCT_IMAGES}
+              className="w-full py-5 px-4 rounded-md border border-dashed border-border bg-bg/50 hover:border-primary/60 flex flex-col items-center justify-center gap-2 text-text-secondary hover:text-text-main transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Upload className="w-5 h-5" />
+              <span className="text-xs font-medium">
+                {imagePreviews.length >= MAX_PRODUCT_IMAGES
+                  ? `Maximum of ${MAX_PRODUCT_IMAGES} images reached`
+                  : 'Click to upload product images (1–5)'}
+              </span>
+              <span className="text-[11px] text-text-secondary/70">
+                PNG, JPG, WebP, or AVIF &middot; First image is Primary
+              </span>
+            </button>
+
+            {imagePreviews.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {imagePreviews.map((previewUrl, index) => (
+                  <div
+                    key={`${previewUrl}-${index}`}
+                    className="relative rounded-md border border-border overflow-hidden bg-bg aspect-square"
+                  >
+                    <img
+                      src={previewUrl}
+                      alt={
+                        index === 0
+                          ? 'Primary product image'
+                          : `Product image ${index + 1}`
+                      }
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-medium">
+                      {index === 0 ? 'Primary' : `Image ${index + 1}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(index)}
+                      aria-label={`Remove ${index === 0 ? 'Primary' : `Image ${index + 1}`}`}
+                      className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/60 text-white hover:bg-red-600 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {errors.image && (
+              <p className="text-[11px] text-red-500 mt-1">{errors.image}</p>
+            )}
           </div>
 
           {/* 6. Visibility & Description */}

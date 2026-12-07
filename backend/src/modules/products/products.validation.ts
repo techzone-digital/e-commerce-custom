@@ -84,6 +84,19 @@ const multipartSpecifications = z.preprocess((val) => {
   return val;
 }, z.record(z.string().trim(), z.string().trim()));
 
+const multipartExistingImages = z.preprocess((val) => {
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed) return [];
+    try {
+      return JSON.parse(trimmed) as unknown;
+    } catch {
+      return val;
+    }
+  }
+  return val;
+}, z.array(productImageSchema).max(5, 'A product can have at most 5 images'));
+
 export const createProductSchema = z.object({
   body: z
     .object({
@@ -208,27 +221,21 @@ export const updateProductSchema = z.object({
         .optional(),
       categoryId: z.string().regex(OBJECT_ID_REGEX, 'Invalid category ID format').optional(),
       material: productMaterialSchema.optional(),
-      price: z.number().gt(0, 'Price must be greater than zero').optional(),
-      mrp: z.number().gt(0, 'MRP must be greater than zero').optional(),
-      images: z
-        .array(productImageSchema)
-        .min(1, 'At least one product image is required')
-        .max(5, 'A product can have at most 5 images')
-        .optional(),
+      price: multipartOptionalNumber('Price must be a number').pipe(
+        z.number().gt(0, 'Price must be greater than zero').optional()
+      ),
+      mrp: multipartOptionalNumber('MRP must be a number').pipe(
+        z.number().gt(0, 'MRP must be greater than zero').optional()
+      ),
+      existingImages: multipartExistingImages.optional(),
       fulfilmentType: fulfilmentTypeSchema.optional(),
-      stockQuantity: z
-        .number()
-        .int('Stock quantity must be an integer')
-        .min(0, 'Stock quantity cannot be negative')
-        .nullable()
+      stockQuantity: multipartNullableInt
+        .refine((val) => val === null || val >= 0, 'Stock quantity cannot be negative')
         .optional(),
-      productionTime: z
-        .number()
-        .int('Production time must be an integer')
-        .gt(0, 'Production time must be greater than zero')
-        .nullable()
+      productionTime: multipartNullableInt
+        .refine((val) => val === null || val > 0, 'Production time must be greater than zero')
         .optional(),
-      customisationAvailable: z.boolean().optional(),
+      customisationAvailable: multipartBoolean.optional(),
       customisationDetails: z
         .string()
         .trim()
@@ -236,14 +243,11 @@ export const updateProductSchema = z.object({
         .nullable()
         .optional(),
       status: productStatusSchema.optional(),
-      isNew: z.boolean().optional(),
-      isFeatured: z.boolean().optional(),
-      specifications: z.record(z.string().trim(), z.string().trim()).optional(),
+      isNew: multipartBoolean.optional(),
+      isFeatured: multipartBoolean.optional(),
+      specifications: multipartSpecifications.optional(),
     })
     .strict()
-    .refine((data) => Object.keys(data).length > 0, {
-      message: 'At least one field must be provided for update',
-    })
     .superRefine((data, ctx) => {
       if (data.mrp !== undefined && data.price !== undefined && data.mrp < data.price) {
         ctx.addIssue({

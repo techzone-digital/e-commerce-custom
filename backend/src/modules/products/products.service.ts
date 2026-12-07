@@ -390,6 +390,67 @@ export const updateProduct = async (
   const keptPublicIds = new Set(keptImages.map((img) => img.publicId));
   const removedImages = product.images.filter((img) => !keptPublicIds.has(img.publicId));
 
+  const mergedPrice = data.price !== undefined ? data.price : product.price;
+  const mergedMrp = data.mrp !== undefined ? data.mrp : product.mrp;
+  const mergedFulfilmentType =
+    data.fulfilmentType !== undefined ? data.fulfilmentType : product.fulfilmentType;
+
+  const mergedStockQuantity =
+    data.fulfilmentType === 'Made to Order'
+      ? null
+      : data.stockQuantity !== undefined
+        ? data.stockQuantity
+        : product.stockQuantity;
+
+  const mergedProductionTime =
+    data.fulfilmentType === 'Ready to Ship'
+      ? null
+      : data.productionTime !== undefined
+        ? data.productionTime
+        : product.productionTime;
+
+  if (mergedPrice <= 0) {
+    throw new AppError('Price must be greater than zero.', 400);
+  }
+  if (mergedMrp !== undefined && mergedMrp < mergedPrice) {
+    throw new AppError('MRP cannot be lower than price.', 400);
+  }
+  if (mergedFulfilmentType === 'Ready to Ship') {
+    if (
+      mergedStockQuantity === null ||
+      mergedStockQuantity === undefined ||
+      mergedStockQuantity < 0
+    ) {
+      throw new AppError(
+        'Stock quantity is required and must be >= 0 for Ready to Ship products.',
+        400
+      );
+    }
+    if (mergedProductionTime !== null && mergedProductionTime !== undefined) {
+      throw new AppError(
+        'Production time must be null for Ready to Ship products.',
+        400
+      );
+    }
+  } else if (mergedFulfilmentType === 'Made to Order') {
+    if (
+      mergedProductionTime === null ||
+      mergedProductionTime === undefined ||
+      mergedProductionTime <= 0
+    ) {
+      throw new AppError(
+        'Production time is required and must be > 0 for Made to Order products.',
+        400
+      );
+    }
+    if (mergedStockQuantity !== null && mergedStockQuantity !== undefined) {
+      throw new AppError(
+        'Stock quantity must be null for Made to Order products.',
+        400
+      );
+    }
+  }
+
   const uploadedImages: IProductImage[] = [];
   if (newFiles.length > 0) {
     try {

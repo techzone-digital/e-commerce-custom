@@ -43,6 +43,22 @@ export const getAllProducts = asyncHandler(
 );
 
 /**
+ * Get a single product by ID (Admin / Superadmin)
+ * Route: GET /api/v1/admin/products/:id
+ */
+export const getProductById = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const product = await productsService.getProductById(req.params.id as string);
+
+    res.status(200).json({
+      success: true,
+      message: 'Product fetched successfully.',
+      data: { product },
+    });
+  }
+);
+
+/**
  * Soft delete a product (Admin / Superadmin)
  * Route: DELETE /api/v1/admin/products/:id
  */

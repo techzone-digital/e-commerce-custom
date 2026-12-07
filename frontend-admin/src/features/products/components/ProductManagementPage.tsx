@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
 import {
   Plus,
@@ -6,6 +7,7 @@ import {
   CheckCircle2,
   XCircle,
   FileEdit,
+  Eye,
   Pencil,
   Trash2,
   ImageOff,
@@ -66,6 +68,7 @@ const mapApiProductToUi = (
 });
 
 export const ProductManagementPage: React.FC = () => {
+  const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [pagination, setPagination] = useState<ProductPagination>({
@@ -601,6 +604,15 @@ export const ProductManagementPage: React.FC = () => {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => navigate(`/admin/products/${product.id}`)}
+                          aria-label={`View Details for ${product.name}`}
+                          title="View Details"
+                          className="p-1.5 rounded-md border border-border text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setEditingProduct(product)}
                           aria-label={`Edit ${product.name}`}
                           className="p-1.5 rounded-md border border-border text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
@@ -719,7 +731,17 @@ export const ProductManagementPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/admin/products/${product.id}`)}
+                  aria-label={`View Details for ${product.name}`}
+                  title="View Details"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>View</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setEditingProduct(product)}

@@ -7,11 +7,13 @@ import {
   createProduct,
   deleteProduct,
   getAllProducts,
+  getProductById,
   updateProduct,
 } from './products.controller.js';
 import {
   createProductSchema,
   getProductsQuerySchema,
+  productIdParamSchema,
   updateProductSchema,
 } from './products.validation.js';
 
@@ -20,6 +22,8 @@ const router = Router();
 router.use(authenticate, authorize(ROLES.ADMIN, ROLES.SUPERADMIN));
 
 router.get('/', validate(getProductsQuerySchema), getAllProducts);
+
+router.get('/:id', validate(productIdParamSchema), getProductById);
 
 router.post(
   '/',

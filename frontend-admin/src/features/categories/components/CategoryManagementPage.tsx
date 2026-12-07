@@ -1,8 +1,10 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import {
   Plus,
   Search,
+  Eye,
   Pencil,
   Trash2,
   FolderTree,
@@ -19,6 +21,7 @@ import { DeleteConfirmationModal } from '../../../components/common/DeleteConfir
 const ITEMS_PER_PAGE = 5;
 
 export const CategoryManagementPage: React.FC = () => {
+  const navigate = useNavigate();
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -391,6 +394,15 @@ export const CategoryManagementPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        onClick={() => navigate(`/admin/categories/${category.id}`)}
+                        aria-label={`View Details for ${category.name}`}
+                        title="View Details"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-border text-text-secondary hover:text-primary hover:border-primary/50 transition-colors"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setEditingCategory(category)}
                         aria-label={`Edit ${category.name}`}
                         title="Edit category"
@@ -478,6 +490,15 @@ export const CategoryManagementPage: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/admin/categories/${category.id}`)}
+                          aria-label={`View Details for ${category.name}`}
+                          title="View Details"
+                          className="p-2 rounded-md border border-border text-text-secondary hover:text-primary hover:border-primary/50 transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => setEditingCategory(category)}

@@ -18,6 +18,15 @@ export const productService = {
     return response.data;
   },
 
+  getProductById: async (
+    id: string
+  ): Promise<ApiResponse<{ product: ApiProduct }>> => {
+    const response = await apiClient.get<ApiResponse<{ product: ApiProduct }>>(
+      API_ENDPOINTS.ADMIN.PRODUCTS.BY_ID(id)
+    );
+    return response.data;
+  },
+
   createProduct: async (
     formData: FormData
   ): Promise<ApiResponse<{ product: ApiProduct }>> => {

@@ -31,6 +31,22 @@ export const router = createBrowserRouter([
         element: <Navigate to="/login" replace />,
       },
       {
+        path: 'admin/products/:id',
+        element: (
+          <ProtectedRoute allowedRoles={['admin', 'superadmin']} authType="admin" redirectPath="/login">
+            <AdminPlaceholderDashboard initialView="product-details" />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'admin/categories/:id',
+        element: (
+          <ProtectedRoute allowedRoles={['admin', 'superadmin']} authType="admin" redirectPath="/login">
+            <AdminPlaceholderDashboard initialView="category-details" />
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: '*',
         element: <Navigate to="/" replace />,
       },

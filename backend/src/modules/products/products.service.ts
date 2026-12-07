@@ -290,6 +290,17 @@ export const getAllProducts = async (
   };
 };
 
+export const getProductById = async (id: string): Promise<ProductResponse> => {
+  assertValidObjectId(id, 'product ID');
+
+  const product = await Product.findOne({ _id: id, isDeleted: { $ne: true } });
+  if (!product) {
+    throw new AppError('Product not found.', 404);
+  }
+
+  return toProductResponse(product);
+};
+
 export const deleteProduct = async (id: string): Promise<void> => {
   assertValidObjectId(id, 'product ID');
 

@@ -21,13 +21,27 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/common';
 import { CategoryManagementPage } from '@/features/categories/components';
+import { CategoryDetailsPage } from '@/features/categories/components/CategoryDetailsPage';
 import { ProductManagementPage } from '@/features/products/components/ProductManagementPage';
+import { ProductDetailsPage } from '@/features/products/components/ProductDetailsPage';
 
-export const AdminPlaceholderDashboard: React.FC = () => {
+interface AdminPlaceholderDashboardProps {
+  initialView?: 'product-details' | 'category-details';
+}
+
+export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps> = ({
+  initialView,
+}) => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { admin } = useAppSelector((state) => state.adminAuth);
-  const [activeTab, setActiveTab] = useState<'overview' | 'categories' | 'products' | 'orders' | 'customers' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'categories' | 'products' | 'orders' | 'customers' | 'settings'>(
+    initialView === 'product-details'
+      ? 'products'
+      : initialView === 'category-details'
+        ? 'categories'
+        : 'overview'
+  );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
@@ -240,9 +254,17 @@ export const AdminPlaceholderDashboard: React.FC = () => {
         {/* Dashboard Main View */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-6 md:p-8 space-y-6">
           {activeTab === 'categories' ? (
-            <CategoryManagementPage />
+            initialView === 'category-details' ? (
+              <CategoryDetailsPage />
+            ) : (
+              <CategoryManagementPage />
+            )
           ) : activeTab === 'products' ? (
-            <ProductManagementPage />
+            initialView === 'product-details' ? (
+              <ProductDetailsPage />
+            ) : (
+              <ProductManagementPage />
+            )
           ) : (
             <>
               {/* Welcome Banner */}

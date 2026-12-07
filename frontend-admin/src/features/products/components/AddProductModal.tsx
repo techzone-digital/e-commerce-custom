@@ -5,6 +5,7 @@ import {
   FulfilmentType,
   Product,
   ProductCategory,
+  ProductImage,
   ProductMaterial,
   ProductStatus,
 } from '../types/product.types';
@@ -110,6 +111,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [customisationAvailable, setCustomisationAvailable] = useState(false);
   const [customisationDetails, setCustomisationDetails] = useState('');
   const [status, setStatus] = useState<ProductStatus>('Draft');
+  const [existingImages, setExistingImages] = useState<ProductImage[]>([]);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [description, setDescription] = useState('');
@@ -202,14 +204,18 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setCustomisationAvailable(editingProduct.customisationAvailable);
         setCustomisationDetails(editingProduct.customisationDetails ?? '');
         setStatus(editingProduct.status);
+        const initialExistingImages = editingProduct.images ?? [];
+        setExistingImages(initialExistingImages);
         setImageFiles([]);
         setImagePreviews(
-          [
-            editingProduct.image,
-            ...(editingProduct.secondaryImage
-              ? [editingProduct.secondaryImage]
-              : []),
-          ].filter(Boolean)
+          initialExistingImages.length > 0
+            ? initialExistingImages.map((img) => img.url)
+            : [
+                editingProduct.image,
+                ...(editingProduct.secondaryImage
+                  ? [editingProduct.secondaryImage]
+                  : []),
+              ].filter(Boolean)
         );
         setDescription(editingProduct.description ?? '');
       } else {
@@ -231,6 +237,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setCustomisationAvailable(false);
         setCustomisationDetails('');
         setStatus('Draft');
+        setExistingImages([]);
         setImageFiles([]);
         setImagePreviews([]);
         setDescription('');
@@ -247,6 +254,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         }
       });
       if (imagePreviewsRef.current.length > 0) {
+        setExistingImages([]);
         setImageFiles([]);
         setImagePreviews([]);
       }
@@ -331,7 +339,12 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     if (urlToRevoke && urlToRevoke.startsWith('blob:')) {
       URL.revokeObjectURL(urlToRevoke);
     }
-    setImageFiles((prev) => prev.filter((_, i) => i !== index));
+    if (index < existingImages.length) {
+      setExistingImages((prev) => prev.filter((_, i) => i !== index));
+    } else {
+      const fileIndex = index - existingImages.length;
+      setImageFiles((prev) => prev.filter((_, i) => i !== fileIndex));
+    }
     setImagePreviews((prev) => prev.filter((_, i) => i !== index));
     if (errors.image) {
       setErrors((prev) => ({ ...prev, image: undefined }));
@@ -448,38 +461,98 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     }
 
     if (editingProduct && onUpdateProduct) {
-      const baseProduct: Product = {
-        ...editingProduct,
-        id: editingProduct.id,
-        sku: sku.trim(),
-        name: name.trim(),
-        categoryId: category,
-        categoryName: selectedCategoryObj?.name ?? category,
-        material,
-        mrp: mrp.trim() ? Number(mrp.trim()) : undefined,
-        price: Number(price),
-        image: imagePreviews[0] ?? '',
-        secondaryImage: imagePreviews[1] || undefined,
-        fulfilmentType,
-        status,
-        stockQuantity:
-          fulfilmentType === 'Ready to Ship'
-            ? Number(stockQuantity.trim())
-            : null,
-        productionTime:
-          fulfilmentType === 'Made to Order'
-            ? Number(productionTime.trim())
-            : null,
-        customisationAvailable,
-        customisationDetails: customisationAvailable
-          ? customisationDetails.trim()
-          : null,
-        description: description.trim() || undefined,
-        specifications:
-          Object.keys(cleanedSpecs).length > 0 ? cleanedSpecs : undefined,
-      };
-      onUpdateProduct(baseProduct);
-      onClose();
+      if (existingImages.length + imageFiles.length === 0) {
+        setErrors((prev) => ({
+          ...prev,
+          image: 'At least one product image is required.',
+        }));
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('name', name.trim());
+      formData.append('categoryId', category);
+      formData.append('material', material);
+      formData.append('price', String(Number(price)));
+      if (mrp.trim()) {
+        formData.append('mrp', String(Number(mrp.trim())));
+      }
+      if (description.trim()) {
+        formData.append('description', description.trim());
+      }
+      formData.append('fulfilmentType', fulfilmentType);
+      if (fulfilmentType === 'Ready to Ship') {
+        formData.append('stockQuantity', String(Number(stockQuantity.trim())));
+      } else {
+        formData.append('productionTime', String(Number(productionTime.trim())));
+      }
+      formData.append('customisationAvailable', String(customisationAvailable));
+      if (customisationAvailable && customisationDetails.trim()) {
+        formData.append('customisationDetails', customisationDetails.trim());
+      }
+      formData.append(
+        'status',
+        status.toLowerCase() as BackendProductStatus
+      );
+      if (Object.keys(cleanedSpecs).length > 0) {
+        formData.append('specifications', JSON.stringify(cleanedSpecs));
+      }
+      formData.append('existingImages', JSON.stringify(existingImages));
+      imageFiles.forEach((file) => {
+        formData.append('images', file);
+      });
+
+      setIsSubmitting(true);
+      setSubmitError(null);
+      try {
+        const response = await productService.updateProduct(
+          editingProduct.id,
+          formData
+        );
+        if (response.success && response.data?.product) {
+          const updated = response.data.product;
+          const updatedUiProduct: Product = {
+            id: updated.id,
+            sku: updated.sku,
+            name: updated.name,
+            categoryId: updated.categoryId,
+            categoryName: selectedCategoryObj?.name ?? updated.categoryId,
+            material: updated.material,
+            price: updated.price,
+            mrp: updated.mrp,
+            image: updated.images[0]?.url ?? '',
+            secondaryImage: updated.images[1]?.url,
+            images: updated.images,
+            fulfilmentType: updated.fulfilmentType,
+            stockQuantity: updated.stockQuantity,
+            productionTime: updated.productionTime,
+            customisationAvailable: updated.customisationAvailable,
+            customisationDetails: updated.customisationDetails,
+            status:
+              updated.status === 'active'
+                ? 'Active'
+                : updated.status === 'inactive'
+                  ? 'Inactive'
+                  : 'Draft',
+            isNew: updated.isNew,
+            isFeatured: updated.isFeatured,
+            description: updated.description,
+            specifications: updated.specifications,
+          };
+          onUpdateProduct(updatedUiProduct);
+          onClose();
+        } else {
+          setSubmitError(response.message || 'Failed to update product.');
+        }
+      } catch (err: unknown) {
+        const msg =
+          (err as { response?: { data?: { message?: string } } })?.response
+            ?.data?.message ||
+          (err instanceof Error ? err.message : 'Failed to update product.');
+        setSubmitError(msg);
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 

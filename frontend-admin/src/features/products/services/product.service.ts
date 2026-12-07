@@ -39,5 +39,21 @@ export const productService = {
     );
     return response.data;
   },
+
+  updateProduct: async (
+    id: string,
+    formData: FormData
+  ): Promise<ApiResponse<{ product: ApiProduct }>> => {
+    const response = await apiClient.patch<ApiResponse<{ product: ApiProduct }>>(
+      API_ENDPOINTS.ADMIN.PRODUCTS.BY_ID(id),
+      formData,
+      {
+        headers: {
+          'Content-Type': undefined,
+        },
+      }
+    );
+    return response.data;
+  },
 };
 

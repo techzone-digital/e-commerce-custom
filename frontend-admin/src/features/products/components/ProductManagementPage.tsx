@@ -52,6 +52,7 @@ const mapApiProductToUi = (
   mrp: apiProduct.mrp,
   image: apiProduct.images[0]?.url ?? '',
   secondaryImage: apiProduct.images[1]?.url,
+  images: apiProduct.images,
   fulfilmentType: apiProduct.fulfilmentType,
   stockQuantity: apiProduct.stockQuantity,
   productionTime: apiProduct.productionTime,
@@ -233,10 +234,8 @@ export const ProductManagementPage: React.FC = () => {
     fetchProducts();
   };
 
-  const handleUpdateProduct = (updatedProduct: Product) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
-    );
+  const handleUpdateProduct = (_updatedProduct: Product) => {
+    fetchProducts();
   };
 
   const handleConfirmDelete = async () => {

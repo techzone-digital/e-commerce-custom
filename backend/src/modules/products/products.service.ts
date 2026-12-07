@@ -11,7 +11,7 @@ import {
   PaginatedProductsResponse,
   ProductResponse,
 } from './products.types.js';
-import { GetProductsQueryInput } from './products.validation.js';
+import { GetProductsQueryInput, UpdateProductInput } from './products.validation.js';
 
 const PRODUCTS_IMAGE_FOLDER = 'shivam-crafts/products';
 const MAX_PRODUCT_IMAGES = 5;
@@ -326,4 +326,186 @@ export const deleteProduct = async (id: string): Promise<void> => {
     }
     throw err;
   }
+};
+
+export const updateProduct = async (
+  id: string,
+  data: UpdateProductInput,
+  files?: Express.Multer.File[]
+): Promise<ProductResponse> => {
+  assertValidObjectId(id, 'product ID');
+
+  const product = await Product.findById(id);
+  if (!product) {
+    throw new AppError('Product not found.', 404);
+  }
+  if (product.isDeleted) {
+    throw new AppError('Cannot update a deleted product.', 400);
+  }
+
+  const oldCategoryId = product.categoryId.toString();
+  let categoryChanged = false;
+  let newCategoryId: Types.ObjectId | null = null;
+
+  if (data.categoryId !== undefined && data.categoryId !== oldCategoryId) {
+    assertValidObjectId(data.categoryId, 'category ID');
+    const newCategory = await Category.findById(data.categoryId);
+    if (!newCategory) {
+      throw new AppError('Category not found.', 404);
+    }
+    if (newCategory.status !== 'active') {
+      throw new AppError('Cannot assign a product to an inactive category.', 400);
+    }
+    categoryChanged = true;
+    newCategoryId = newCategory._id;
+  }
+
+  if (data.existingImages !== undefined) {
+    const hasInvalidImage = data.existingImages.some(
+      (submitted) =>
+        !product.images.some(
+          (current) => current.publicId === submitted.publicId && current.url === submitted.url
+        )
+    );
+    if (hasInvalidImage) {
+      throw new AppError('Invalid existing image reference.', 400);
+    }
+  }
+
+  const keptImages: IProductImage[] =
+    data.existingImages !== undefined
+      ? data.existingImages
+      : product.images.map((img) => ({ url: img.url, publicId: img.publicId }));
+
+  const newFiles = files ?? [];
+  const totalImagesCount = keptImages.length + newFiles.length;
+
+  if (totalImagesCount === 0) {
+    throw new AppError('At least one product image is required.', 400);
+  }
+  if (totalImagesCount > MAX_PRODUCT_IMAGES) {
+    throw new AppError(`A product can have at most ${MAX_PRODUCT_IMAGES} images.`, 400);
+  }
+
+  const keptPublicIds = new Set(keptImages.map((img) => img.publicId));
+  const removedImages = product.images.filter((img) => !keptPublicIds.has(img.publicId));
+
+  const uploadedImages: IProductImage[] = [];
+  if (newFiles.length > 0) {
+    try {
+      for (const file of newFiles) {
+        const uploaded = await uploadImage(file.buffer, {
+          folder: PRODUCTS_IMAGE_FOLDER,
+          mimeType: file.mimetype,
+        });
+        uploadedImages.push(uploaded);
+      }
+    } catch (uploadError) {
+      await cleanupUploadedImages(uploadedImages);
+      throw uploadError;
+    }
+  }
+
+  if (data.name !== undefined) product.name = data.name.trim();
+  if (data.slug !== undefined) product.slug = data.slug.trim().toLowerCase();
+  if (data.sku !== undefined) product.sku = data.sku.trim().toUpperCase();
+  if (data.description !== undefined) product.description = data.description.trim();
+  if (categoryChanged && newCategoryId) product.categoryId = newCategoryId;
+  if (data.material !== undefined) product.material = data.material;
+  if (data.price !== undefined) product.price = data.price;
+  if (data.mrp !== undefined) product.mrp = data.mrp;
+  if (data.existingImages !== undefined || newFiles.length > 0) {
+    product.images = [...keptImages, ...uploadedImages];
+  }
+  if (data.fulfilmentType !== undefined) {
+    product.fulfilmentType = data.fulfilmentType;
+    if (data.fulfilmentType === 'Made to Order') {
+      product.stockQuantity = null;
+      if (data.productionTime !== undefined) product.productionTime = data.productionTime;
+    } else if (data.fulfilmentType === 'Ready to Ship') {
+      product.productionTime = null;
+      if (data.stockQuantity !== undefined) product.stockQuantity = data.stockQuantity;
+    }
+  } else {
+    if (data.stockQuantity !== undefined) product.stockQuantity = data.stockQuantity;
+    if (data.productionTime !== undefined) product.productionTime = data.productionTime;
+  }
+  if (data.customisationAvailable !== undefined) {
+    product.customisationAvailable = data.customisationAvailable;
+  }
+  if (data.customisationDetails !== undefined) {
+    product.customisationDetails = data.customisationDetails;
+  }
+  if (data.status !== undefined) product.status = data.status;
+  if (data.isNew !== undefined) product.isNew = data.isNew;
+  if (data.isFeatured !== undefined) product.isFeatured = data.isFeatured;
+  if (data.specifications !== undefined) product.specifications = data.specifications;
+
+  try {
+    await product.save();
+  } catch (dbError) {
+    await cleanupUploadedImages(uploadedImages);
+
+    const dup = isDuplicateKeyError(dbError);
+    if (dup.isDuplicate) {
+      if (dup.field === 'sku') {
+        throw new AppError('A product with this SKU already exists.', 409);
+      }
+      if (dup.field === 'slug') {
+        throw new AppError('A product with this slug already exists.', 409);
+      }
+      throw new AppError('Duplicate product field value.', 409);
+    }
+
+    throw dbError;
+  }
+
+  if (categoryChanged && newCategoryId) {
+    let decrementedOld = false;
+    try {
+      const updatedOldCategory = await Category.findOneAndUpdate(
+        { _id: oldCategoryId, productCount: { $gt: 0 } },
+        { $inc: { productCount: -1 } },
+        { new: true }
+      );
+      if (!updatedOldCategory) {
+        throw new AppError('Failed to update old category product count.', 500);
+      }
+      decrementedOld = true;
+
+      const updatedNewCategory = await Category.findByIdAndUpdate(
+        newCategoryId,
+        { $inc: { productCount: 1 } },
+        { new: true }
+      );
+      if (!updatedNewCategory) {
+        throw new AppError('Failed to update new category product count.', 500);
+      }
+    } catch (countError) {
+      if (decrementedOld) {
+        await Category.findByIdAndUpdate(oldCategoryId, { $inc: { productCount: 1 } }).catch(
+          (err) => {
+            console.error(
+              `[Product] CRITICAL CONSISTENCY ERROR: Failed to rollback old category count for ${oldCategoryId}:`,
+              err
+            );
+          }
+        );
+      }
+      product.categoryId = new Types.ObjectId(oldCategoryId);
+      await product.save().catch((err) => {
+        console.error(
+          `[Product] CRITICAL CONSISTENCY ERROR: Failed to rollback categoryId on product ${product._id.toString()}:`,
+          err
+        );
+      });
+      throw countError;
+    }
+  }
+
+  if (removedImages.length > 0) {
+    await cleanupUploadedImages(removedImages);
+  }
+
+  return toProductResponse(product);
 };

@@ -11,7 +11,11 @@ import {
   PaginatedProductsResponse,
   ProductResponse,
 } from './products.types.js';
-import { GetProductsQueryInput, UpdateProductInput } from './products.validation.js';
+import {
+  GetProductsQueryInput,
+  GetPublicProductsQueryInput,
+  UpdateProductInput,
+} from './products.validation.js';
 
 const PRODUCTS_IMAGE_FOLDER = 'shivam-crafts/products';
 const MAX_PRODUCT_IMAGES = 5;
@@ -294,6 +298,107 @@ export const getProductById = async (id: string): Promise<ProductResponse> => {
   assertValidObjectId(id, 'product ID');
 
   const product = await Product.findOne({ _id: id, isDeleted: { $ne: true } });
+  if (!product) {
+    throw new AppError('Product not found.', 404);
+  }
+
+  return toProductResponse(product);
+};
+
+export const getPublicProducts = async (
+  query: GetPublicProductsQueryInput
+): Promise<PaginatedProductsResponse> => {
+  const {
+    page,
+    limit,
+    search,
+    categoryId,
+    material,
+    fulfilmentType,
+    customisationAvailable,
+    isFeatured,
+    isNew,
+    minPrice,
+    maxPrice,
+    sort,
+  } = query;
+
+  const filter: Record<string, unknown> = {
+    status: 'active',
+    isDeleted: { $ne: true },
+  };
+
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [{ name: regex }, { sku: regex }];
+  }
+
+  if (categoryId) {
+    filter.categoryId = new Types.ObjectId(categoryId);
+  }
+
+  if (material) {
+    filter.material = material;
+  }
+
+  if (fulfilmentType) {
+    filter.fulfilmentType = fulfilmentType;
+  }
+
+  if (customisationAvailable !== undefined) {
+    filter.customisationAvailable = customisationAvailable;
+  }
+
+  if (isFeatured !== undefined) {
+    filter.isFeatured = isFeatured;
+  }
+
+  if (isNew !== undefined) {
+    filter.isNew = isNew;
+  }
+
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    const priceFilter: Record<string, number> = {};
+    if (minPrice !== undefined) priceFilter.$gte = minPrice;
+    if (maxPrice !== undefined) priceFilter.$lte = maxPrice;
+    filter.price = priceFilter;
+  }
+
+  const skip = (page - 1) * limit;
+  const sortOrder = SORT_MAP[sort];
+
+  const [docs, total] = await Promise.all([
+    Product.find(filter).sort(sortOrder).skip(skip).limit(limit),
+    Product.countDocuments(filter),
+  ]);
+
+  return {
+    products: docs.map(toProductResponse),
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+export const getPublicProductByIdOrSlug = async (
+  identifier: string
+): Promise<ProductResponse> => {
+  const trimmed = identifier.trim();
+  const filter: Record<string, unknown> = {
+    status: 'active',
+    isDeleted: { $ne: true },
+  };
+
+  if (Types.ObjectId.isValid(trimmed)) {
+    filter._id = trimmed;
+  } else {
+    filter.slug = trimmed.toLowerCase();
+  }
+
+  const product = await Product.findOne(filter);
   if (!product) {
     throw new AppError('Product not found.', 404);
   }

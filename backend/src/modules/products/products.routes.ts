@@ -8,14 +8,22 @@ import {
   deleteProduct,
   getAllProducts,
   getProductById,
+  getPublicProductByIdOrSlug,
+  getPublicProducts,
   updateProduct,
 } from './products.controller.js';
 import {
   createProductSchema,
   getProductsQuerySchema,
+  getPublicProductsQuerySchema,
   productIdParamSchema,
   updateProductSchema,
 } from './products.validation.js';
+
+export const publicProductRoutes = Router();
+
+publicProductRoutes.get('/', validate(getPublicProductsQuerySchema), getPublicProducts);
+publicProductRoutes.get('/:identifier', getPublicProductByIdOrSlug);
 
 const router = Router();
 

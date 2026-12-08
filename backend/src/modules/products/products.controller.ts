@@ -5,6 +5,7 @@ import * as productsService from './products.service.js';
 import {
   CreateProductInput,
   GetProductsQueryInput,
+  GetPublicProductsQueryInput,
   UpdateProductInput,
 } from './products.validation.js';
 
@@ -20,6 +21,41 @@ export const createProduct = asyncHandler(
     res.status(201).json({
       success: true,
       message: 'Product created successfully.',
+      data: { product },
+    });
+  }
+);
+
+/**
+ * Get all active, non-deleted products with pagination, filtering, and sorting (Public)
+ * Route: GET /api/v1/products
+ */
+export const getPublicProducts = asyncHandler(
+  async (_req: Request, res: Response): Promise<void> => {
+    const query = res.locals.validatedQuery as GetPublicProductsQueryInput;
+    const data = await productsService.getPublicProducts(query);
+
+    res.status(200).json({
+      success: true,
+      message: 'Products fetched successfully.',
+      data,
+    });
+  }
+);
+
+/**
+ * Get a single active, non-deleted product by ID or slug (Public)
+ * Route: GET /api/v1/products/:identifier
+ */
+export const getPublicProductByIdOrSlug = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const product = await productsService.getPublicProductByIdOrSlug(
+      req.params.identifier as string
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Product fetched successfully.',
       data: { product },
     });
   }

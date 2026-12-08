@@ -72,6 +72,24 @@ export const getAllCategories = async (): Promise<CategoryResponse[]> => {
   return categories.map(toCategoryResponse);
 };
 
+export const getPublicCategories = async (): Promise<CategoryResponse[]> => {
+  const categories = await Category.find({ status: 'active' }).sort({
+    displayOrder: 1,
+    createdAt: -1,
+  });
+  return categories.map(toCategoryResponse);
+};
+
+export const getPublicCategoryBySlug = async (slug: string): Promise<CategoryResponse> => {
+  const normalizedSlug = slug.trim().toLowerCase();
+  const category = await Category.findOne({ slug: normalizedSlug, status: 'active' });
+  if (!category) {
+    throw new AppError('Category not found.', 404);
+  }
+
+  return toCategoryResponse(category);
+};
+
 export const getCategoryById = async (id: string): Promise<CategoryResponse> => {
   assertValidObjectId(id);
 

@@ -1,14 +1,8 @@
 import React from 'react';
 import { CategoryReference } from '../types/product.types';
-import { MOCK_CATEGORIES } from '../../categories/data/mockCategories';
 
 const DEFAULT_CATEGORIES: CategoryReference[] = [
   { id: 'all', name: 'All Jewellery' },
-  ...MOCK_CATEGORIES.filter((c) => c.status === 'active').map((c) => ({
-    id: c.id,
-    name: c.name,
-    status: c.status,
-  })),
 ];
 
 interface CategoryTabsProps {

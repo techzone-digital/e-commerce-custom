@@ -5,18 +5,9 @@ import {
   ProductMaterial,
   FulfilmentType,
 } from '../types/product.types';
-import { MOCK_PRODUCTS } from '../data/mockProducts';
 
 const DEFAULT_CATEGORIES: CategoryReference[] = [
   { id: 'all', name: 'All Jewellery' },
-  ...Array.from(
-    MOCK_PRODUCTS.reduce((map, p) => {
-      if (!map.has(p.categoryId)) {
-        map.set(p.categoryId, { id: p.categoryId, name: p.categoryName ?? p.categoryId });
-      }
-      return map;
-    }, new Map<string, CategoryReference>()).values()
-  ),
 ];
 
 interface ProductFiltersProps {

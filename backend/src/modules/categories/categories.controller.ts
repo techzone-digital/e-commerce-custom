@@ -21,6 +21,36 @@ export const createCategory = asyncHandler(
 );
 
 /**
+ * Get all active categories (Public)
+ * Route: GET /api/v1/categories
+ */
+export const getPublicCategories = asyncHandler(
+  async (_req: Request, res: Response): Promise<void> => {
+    const categories = await categoriesService.getPublicCategories();
+
+    res.status(200).json({
+      success: true,
+      data: { categories },
+    });
+  }
+);
+
+/**
+ * Get a single active category by slug (Public)
+ * Route: GET /api/v1/categories/:slug
+ */
+export const getPublicCategoryBySlug = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const category = await categoriesService.getPublicCategoryBySlug(req.params.slug);
+
+    res.status(200).json({
+      success: true,
+      data: { category },
+    });
+  }
+);
+
+/**
  * Get all categories (Admin / Superadmin)
  * Route: GET /api/v1/admin/categories
  */

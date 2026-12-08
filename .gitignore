@@ -46,3 +46,6 @@ coverage/
 .eslintcache
 .turbo/
 
+# Vite cache
+**/.vite/
+

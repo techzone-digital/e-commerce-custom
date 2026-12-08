@@ -296,6 +296,41 @@ export const getProductsQuerySchema = z.object({
   }),
 });
 
+export const getPublicProductsQuerySchema = z.object({
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1, 'Limit must be at least 1')
+        .max(100, 'Limit cannot exceed 100')
+        .default(10),
+      search: z.string().trim().optional(),
+      categoryId: z.string().regex(OBJECT_ID_REGEX, 'Invalid category ID format').optional(),
+      material: productMaterialSchema.optional(),
+      fulfilmentType: fulfilmentTypeSchema.optional(),
+      customisationAvailable: multipartBoolean.optional(),
+      isFeatured: multipartBoolean.optional(),
+      isNew: multipartBoolean.optional(),
+      minPrice: z.coerce.number().min(0, 'Minimum price cannot be negative').optional(),
+      maxPrice: z.coerce.number().min(0, 'Maximum price cannot be negative').optional(),
+      sort: z.enum(['newest', 'oldest', 'price-asc', 'price-desc']).default('newest'),
+    })
+    .strict()
+    .refine(
+      (data) =>
+        data.minPrice === undefined ||
+        data.maxPrice === undefined ||
+        data.minPrice <= data.maxPrice,
+      {
+        message: 'Minimum price cannot be greater than maximum price',
+        path: ['minPrice'],
+      }
+    ),
+});
+
 export type CreateProductInput = z.infer<typeof createProductSchema>['body'];
 export type UpdateProductInput = z.infer<typeof updateProductSchema>['body'];
 export type GetProductsQueryInput = z.infer<typeof getProductsQuerySchema>['query'];
+export type GetPublicProductsQueryInput = z.infer<typeof getPublicProductsQuerySchema>['query'];

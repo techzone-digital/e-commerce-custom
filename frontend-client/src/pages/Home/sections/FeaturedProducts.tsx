@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ArrowRight } from 'lucide-react';
-import { MOCK_PRODUCTS } from '../../../features/products/data/mockProducts';
+import { productService } from '../../../features/products/services/product.service';
 import { Product } from '../../../features/products/types/product.types';
 
 const formatPrice = (price: number): string =>
@@ -93,9 +93,29 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 };
 
 export const FeaturedProducts: React.FC = () => {
-  const featuredProducts = MOCK_PRODUCTS.filter(
-    (product) => product.status === 'Active' && product.isFeatured === true
-  );
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchFeaturedProducts = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await productService.getProducts({
+        isFeatured: true,
+        limit: 8,
+      });
+      setFeaturedProducts(result.products);
+    } catch {
+      setError('Unable to load featured products right now.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchFeaturedProducts();
+  }, [fetchFeaturedProducts]);
 
   return (
     <section
@@ -126,12 +146,46 @@ export const FeaturedProducts: React.FC = () => {
         </div>
 
         {/* Product Grid */}
-        {/* 1 col on xs, 2 on sm, 3 on md, 4 on lg+ */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 lg:gap-6">
-          {featuredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 lg:gap-6">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-surface border border-border rounded-xl overflow-hidden animate-pulse"
+              >
+                <div className="aspect-square bg-bg" />
+                <div className="p-4 space-y-2">
+                  <div className="h-3 w-1/3 bg-bg rounded" />
+                  <div className="h-4 w-3/4 bg-bg rounded" />
+                  <div className="h-3 w-1/4 bg-bg rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-xl border border-border bg-surface p-8 text-center">
+            <p className="text-sm text-text-secondary mb-4">{error}</p>
+            <button
+              type="button"
+              onClick={() => void fetchFeaturedProducts()}
+              className="inline-flex items-center px-4 py-2 text-xs uppercase tracking-widest font-medium bg-primary text-surface rounded-lg hover:opacity-90 transition-opacity"
+            >
+              Retry
+            </button>
+          </div>
+        ) : featuredProducts.length === 0 ? (
+          <div className="rounded-xl border border-border bg-surface p-8 text-center">
+            <p className="text-sm text-text-secondary">
+              No featured products available at the moment.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 lg:gap-6">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
 
         {/* Sample data notice */}
         <p className="mt-8 text-center text-xs text-text-secondary/50 italic font-sans">

@@ -23,6 +23,7 @@ export type SortOption =
 
 export interface Product {
   id: string;
+  slug?: string;
   sku: string;
   name: string;
   categoryId: string;
@@ -60,5 +61,34 @@ export interface ProductFilterState {
   customisableOnly?: boolean;
   sort: SortOption;
   searchQuery?: string;
+}
+
+export type PublicProductSort = 'newest' | 'oldest' | 'price-asc' | 'price-desc';
+
+export interface PublicProductsQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  categoryId?: string;
+  material?: ProductMaterial;
+  fulfilmentType?: FulfilmentType;
+  customisationAvailable?: boolean;
+  isFeatured?: boolean;
+  isNew?: boolean;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: PublicProductSort;
+}
+
+export interface ProductPagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface PaginatedProductsResult {
+  products: Product[];
+  pagination: ProductPagination;
 }
 

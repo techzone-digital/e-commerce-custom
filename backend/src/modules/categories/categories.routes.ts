@@ -13,10 +13,17 @@ import {
   deleteCategory,
   getAllCategories,
   getCategoryById,
+  getPublicCategories,
+  getPublicCategoryBySlug,
   removeCategoryImage,
   updateCategory,
   uploadCategoryImage,
 } from './categories.controller.js';
+
+export const publicCategoryRoutes = Router();
+
+publicCategoryRoutes.get('/', getPublicCategories);
+publicCategoryRoutes.get('/:slug', getPublicCategoryBySlug);
 
 export const adminCategoryRoutes = Router();
 

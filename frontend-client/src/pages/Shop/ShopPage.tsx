@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Product,
@@ -6,9 +6,13 @@ import {
   ProductMaterial,
   FulfilmentType,
   SortOption,
+  PublicProductsQueryParams,
 } from '../../features/products/types/product.types';
-import { MOCK_PRODUCTS } from '../../features/products/data/mockProducts';
-import { MOCK_CATEGORIES } from '../../features/categories/data/mockCategories';
+import {
+  categoryService,
+  StorefrontCategory,
+} from '../../features/categories/services/category.service';
+import { productService } from '../../features/products/services/product.service';
 import {
   ProductCard,
   ProductFilters,
@@ -20,58 +24,79 @@ import {
   EmptyProductState,
 } from '../../features/products/components';
 
+const PAGE_LIMIT = 12;
+const DEFAULT_MIN_PRICE = 0;
+const DEFAULT_MAX_PRICE = 200000;
+
 export const ShopPage: React.FC = () => {
-  // ── Filter & Sort State ───────────────────────────────────────────
+  // ── Filter, Sort & Pagination State ───────────────────────────────
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedMaterials, setSelectedMaterials] = useState<ProductMaterial[]>([]);
   const [selectedFulfilmentTypes, setSelectedFulfilmentTypes] = useState<FulfilmentType[]>([]);
   const [customisableOnly, setCustomisableOnly] = useState<boolean>(false);
   const [sort, setSort] = useState<SortOption>('featured');
+  const [page, setPage] = useState<number>(1);
+  const [priceRange, setPriceRange] = useState<[number, number]>([
+    DEFAULT_MIN_PRICE,
+    DEFAULT_MAX_PRICE,
+  ]);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const [desktopGridCols, setDesktopGridCols] = useState<3 | 4>(3);
 
-  // Only expose Active products to customers
-  const activeProducts = useMemo(
-    () => MOCK_PRODUCTS.filter((p) => p.status === 'Active'),
-    []
-  );
+  // ── API Data State ────────────────────────────────────────────────
+  const [fetchedCategories, setFetchedCategories] = useState<StorefrontCategory[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState<boolean>(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [totalProducts, setTotalProducts] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Price range boundaries from active dataset
-  const { absoluteMinPrice, absoluteMaxPrice } = useMemo(() => {
-    const prices = activeProducts.map((p) => p.price);
-    if (prices.length === 0) {
-      return { absoluteMinPrice: 0, absoluteMaxPrice: 0 };
-    }
-    return {
-      absoluteMinPrice: Math.min(...prices),
-      absoluteMaxPrice: Math.max(...prices),
+  const absoluteMinPrice = DEFAULT_MIN_PRICE;
+  const absoluteMaxPrice = DEFAULT_MAX_PRICE;
+
+  useEffect(() => {
+    let isMounted = true;
+    categoryService
+      .getActiveCategories()
+      .then((data) => {
+        if (isMounted) {
+          setFetchedCategories(data.filter((c) => c.status !== 'inactive'));
+          setCategoriesLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setCategoriesLoaded(true);
+        }
+      });
+    return () => {
+      isMounted = false;
     };
-  }, [activeProducts]);
-
-  const [priceRange, setPriceRange] = useState<[number, number]>([
-    absoluteMinPrice,
-    absoluteMaxPrice,
-  ]);
-
-  // Use shared active categories (independent of product count)
-  const categories = useMemo<CategoryReference[]>(() => {
-    const activeCategories: CategoryReference[] = MOCK_CATEGORIES.filter(
-      (c) => c.status === 'active'
-    ).map((c) => ({
-      id: c.id,
-      name: c.name,
-      status: c.status,
-    }));
-    return [{ id: 'all', name: 'All Jewellery' }, ...activeCategories];
   }, []);
 
+  const categories = useMemo<CategoryReference[]>(() => {
+    return [
+      { id: 'all', name: 'All Jewellery' },
+      ...fetchedCategories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        status: c.status,
+      })),
+    ];
+  }, [fetchedCategories]);
+
   const categoryParam = searchParams.get('category');
-  const selectedCategory =
-    categoryParam && categories.some((c) => c.id === categoryParam)
-      ? categoryParam
-      : 'all';
+  const selectedCategory = useMemo(() => {
+    if (!categoryParam) return 'all';
+    const matched = categories.find(
+      (c) => c.id === categoryParam || c.slug === categoryParam
+    );
+    return matched ? matched.id : 'all';
+  }, [categoryParam, categories]);
 
   const handleSelectCategory = (categoryId: string) => {
     const next = new URLSearchParams(searchParams);
@@ -81,36 +106,142 @@ export const ShopPage: React.FC = () => {
       next.set('category', categoryId);
     }
     setSearchParams(next, { replace: true });
+    setPage(1);
   };
 
-  // Count items per category across active catalog
   const productCountPerCategory = useMemo(() => {
     const counts: Record<string, number> = {
-      all: activeProducts.length,
+      all: fetchedCategories.reduce((sum, c) => sum + (c.productCount ?? 0), 0),
     };
-    categories.forEach((cat) => {
-      if (cat.id !== 'all') {
-        counts[cat.id] = activeProducts.filter((p) => p.categoryId === cat.id).length;
-      }
+    fetchedCategories.forEach((cat) => {
+      counts[cat.id] = cat.productCount ?? 0;
     });
     return counts;
-  }, [activeProducts, categories]);
+  }, [fetchedCategories]);
+
+  const requiresClientMultiFilter =
+    selectedMaterials.length > 1 || selectedFulfilmentTypes.length > 1;
+
+  const fetchProducts = useCallback(async () => {
+    if (!categoriesLoaded) return;
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const params: PublicProductsQueryParams = {
+        page: requiresClientMultiFilter ? 1 : page,
+        limit: requiresClientMultiFilter ? 100 : PAGE_LIMIT,
+        sort: sort === 'featured' ? 'newest' : sort,
+      };
+
+      if (sort === 'featured') {
+        params.isFeatured = true;
+      }
+      if (selectedCategory !== 'all') {
+        params.categoryId = selectedCategory;
+      }
+      if (selectedMaterials.length === 1) {
+        params.material = selectedMaterials[0];
+      }
+      if (selectedFulfilmentTypes.length === 1) {
+        params.fulfilmentType = selectedFulfilmentTypes[0];
+      }
+      if (customisableOnly) {
+        params.customisationAvailable = true;
+      }
+      if (priceRange[0] > absoluteMinPrice) {
+        params.minPrice = priceRange[0];
+      }
+      if (priceRange[1] < absoluteMaxPrice) {
+        params.maxPrice = priceRange[1];
+      }
+
+      const result = await productService.getProducts(params);
+
+      const categoryMap = new Map(fetchedCategories.map((c) => [c.id, c.name]));
+      const enriched = result.products.map((p) => ({
+        ...p,
+        categoryName: p.categoryName ?? categoryMap.get(p.categoryId) ?? '',
+      }));
+
+      if (requiresClientMultiFilter) {
+        const filtered = enriched.filter((p) => {
+          if (
+            selectedMaterials.length > 0 &&
+            !selectedMaterials.includes(p.material)
+          ) {
+            return false;
+          }
+          if (
+            selectedFulfilmentTypes.length > 0 &&
+            !selectedFulfilmentTypes.includes(p.fulfilmentType)
+          ) {
+            return false;
+          }
+          return true;
+        });
+        const computedTotalPages = Math.max(1, Math.ceil(filtered.length / PAGE_LIMIT));
+        const start = (page - 1) * PAGE_LIMIT;
+        setProducts(filtered.slice(start, start + PAGE_LIMIT));
+        setTotalProducts(filtered.length);
+        setTotalPages(computedTotalPages);
+      } else {
+        setProducts(enriched);
+        setTotalProducts(result.pagination.total);
+        setTotalPages(Math.max(1, result.pagination.totalPages));
+      }
+    } catch {
+      setError('Unable to load products right now. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [
+    categoriesLoaded,
+    requiresClientMultiFilter,
+    page,
+    sort,
+    selectedCategory,
+    selectedMaterials,
+    selectedFulfilmentTypes,
+    customisableOnly,
+    priceRange,
+    absoluteMinPrice,
+    absoluteMaxPrice,
+    fetchedCategories,
+  ]);
+
+  useEffect(() => {
+    void fetchProducts();
+  }, [fetchProducts]);
 
   // ── Filter Toggling Handlers ──────────────────────────────────────
   const handleToggleMaterial = (mat: ProductMaterial) => {
     setSelectedMaterials((prev) =>
       prev.includes(mat) ? prev.filter((m) => m !== mat) : [...prev, mat]
     );
+    setPage(1);
   };
 
   const handleToggleFulfilmentType = (type: FulfilmentType) => {
     setSelectedFulfilmentTypes((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
     );
+    setPage(1);
   };
 
   const handleToggleCustomisableOnly = () => {
     setCustomisableOnly((prev) => !prev);
+    setPage(1);
+  };
+
+  const handlePriceChange = (range: [number, number]) => {
+    setPriceRange(range);
+    setPage(1);
+  };
+
+  const handleSortChange = (nextSort: SortOption) => {
+    setSort(nextSort);
+    setPage(1);
   };
 
   const handleClearAllFilters = () => {
@@ -120,6 +251,7 @@ export const ShopPage: React.FC = () => {
     setCustomisableOnly(false);
     setPriceRange([absoluteMinPrice, absoluteMaxPrice]);
     setSort('featured');
+    setPage(1);
   };
 
   const hasActiveFilters =
@@ -149,50 +281,17 @@ export const ShopPage: React.FC = () => {
     });
   };
 
-  // ── Filter & Sort Execution ───────────────────────────────────────
-  const filteredAndSortedProducts = useMemo(() => {
-    return activeProducts.filter((product) => {
-      if (selectedCategory !== 'all' && product.categoryId !== selectedCategory) {
-        return false;
-      }
-      if (selectedMaterials.length > 0 && !selectedMaterials.includes(product.material)) {
-        return false;
-      }
-      if (selectedFulfilmentTypes.length > 0 && !selectedFulfilmentTypes.includes(product.fulfilmentType)) {
-        return false;
-      }
-      if (customisableOnly && !product.customisationAvailable) {
-        return false;
-      }
-      if (product.price < priceRange[0] || product.price > priceRange[1]) {
-        return false;
-      }
-      return true;
-    }).sort((a, b) => {
-      switch (sort) {
-        case 'price-asc':
-          return a.price - b.price;
-        case 'price-desc':
-          return b.price - a.price;
-        case 'newest':
-          return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
-        case 'featured':
-        default:
-          return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
-      }
-    });
-  }, [activeProducts, selectedCategory, selectedMaterials, selectedFulfilmentTypes, customisableOnly, priceRange, sort]);
-
   return (
     <div className="bg-bg text-text-main min-h-screen">
       {/* Shop Header */}
-      <ShopHeader totalCount={activeProducts.length} />
+      <ShopHeader totalCount={totalProducts} />
 
       {/* Category Navigation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <CategoryTabs
           activeCategory={selectedCategory}
           onSelectCategory={handleSelectCategory}
+          categories={categories}
           productCountPerCategory={productCountPerCategory}
         />
       </div>
@@ -219,7 +318,7 @@ export const ShopPage: React.FC = () => {
                 minPrice={absoluteMinPrice}
                 maxPrice={absoluteMaxPrice}
                 priceRange={priceRange}
-                onPriceChange={setPriceRange}
+                onPriceChange={handlePriceChange}
                 onClearFilters={handleClearAllFilters}
                 hasActiveFilters={hasActiveFilters}
                 productCountPerCategory={productCountPerCategory}
@@ -231,10 +330,10 @@ export const ShopPage: React.FC = () => {
           <main className="lg:col-span-9 flex flex-col">
             {/* Sort & Filter Bar */}
             <SortAndFilterBar
-              totalCount={MOCK_PRODUCTS.length}
-              filteredCount={filteredAndSortedProducts.length}
+              totalCount={totalProducts}
+              filteredCount={totalProducts}
               sort={sort}
-              onSortChange={setSort}
+              onSortChange={handleSortChange}
               onOpenMobileFilter={() => setIsMobileDrawerOpen(true)}
               activeFilterCount={activeFilterCount}
               gridCols={desktopGridCols}
@@ -315,10 +414,8 @@ export const ShopPage: React.FC = () => {
               </div>
             )}
 
-            {/* Product Grid or Empty State */}
-            {filteredAndSortedProducts.length === 0 ? (
-              <EmptyProductState onClearFilters={handleClearAllFilters} />
-            ) : (
+            {/* Product Grid, Loading, Error, or Empty State */}
+            {isLoading ? (
               <div
                 className={`grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5 ${
                   desktopGridCols === 4
@@ -326,16 +423,77 @@ export const ShopPage: React.FC = () => {
                     : 'sm:grid-cols-2 md:grid-cols-3'
                 }`}
               >
-                {filteredAndSortedProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onQuickView={(p) => setQuickViewProduct(p)}
-                    onToggleWishlist={handleToggleWishlist}
-                    isWishlisted={wishlistIds.has(product.id)}
-                  />
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-surface border border-border rounded-xl overflow-hidden animate-pulse"
+                  >
+                    <div className="aspect-square bg-bg" />
+                    <div className="p-4 space-y-2">
+                      <div className="h-3 w-1/3 bg-bg rounded" />
+                      <div className="h-4 w-3/4 bg-bg rounded" />
+                      <div className="h-3 w-1/4 bg-bg rounded" />
+                    </div>
+                  </div>
                 ))}
               </div>
+            ) : error ? (
+              <div className="rounded-xl border border-border bg-surface p-8 text-center">
+                <p className="text-sm text-text-secondary mb-4">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => void fetchProducts()}
+                  className="inline-flex items-center px-4 py-2 text-xs uppercase tracking-widest font-medium bg-primary text-surface rounded-lg hover:opacity-90 transition-opacity"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : products.length === 0 ? (
+              <EmptyProductState onClearFilters={handleClearAllFilters} />
+            ) : (
+              <>
+                <div
+                  className={`grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5 ${
+                    desktopGridCols === 4
+                      ? 'sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
+                      : 'sm:grid-cols-2 md:grid-cols-3'
+                  }`}
+                >
+                  {products.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onQuickView={(p) => setQuickViewProduct(p)}
+                      onToggleWishlist={handleToggleWishlist}
+                      isWishlisted={wishlistIds.has(product.id)}
+                    />
+                  ))}
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between border-t border-border/60 mt-8 pt-6 font-sans">
+                    <button
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="px-4 py-2 text-xs uppercase tracking-widest border border-border bg-surface text-text-main hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Previous
+                    </button>
+                    <span className="text-xs text-text-secondary">
+                      Page {page} of {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="px-4 py-2 text-xs uppercase tracking-widest border border-border bg-surface text-text-main hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </main>
         </div>
@@ -356,10 +514,10 @@ export const ShopPage: React.FC = () => {
         minPrice={absoluteMinPrice}
         maxPrice={absoluteMaxPrice}
         priceRange={priceRange}
-        onPriceChange={setPriceRange}
+        onPriceChange={handlePriceChange}
         onClearFilters={handleClearAllFilters}
         hasActiveFilters={hasActiveFilters}
-        resultCount={filteredAndSortedProducts.length}
+        resultCount={totalProducts}
         productCountPerCategory={productCountPerCategory}
       />
 

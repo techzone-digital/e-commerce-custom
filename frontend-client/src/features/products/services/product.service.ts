@@ -80,6 +80,7 @@ const mapBackendProduct = (item: BackendProduct): Product => ({
   mrp: item.mrp,
   image: item.images?.[0]?.url ?? '',
   secondaryImage: item.images?.[1]?.url,
+  images: (item.images ?? []).map((img) => img.url).filter(Boolean),
   fulfilmentType: item.fulfilmentType,
   stockQuantity: item.stockQuantity ?? null,
   productionTime: item.productionTime ?? null,

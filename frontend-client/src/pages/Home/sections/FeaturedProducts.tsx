@@ -67,7 +67,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* Quick View overlay — mobile tap-friendly, desktop hover */}
         <div className="absolute inset-x-0 bottom-0 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300">
           <Link
-            to="/shop"
+            to={`/products/${product.slug || product.id}`}
             className="block w-full bg-primary/95 hover:bg-primary text-surface text-xs uppercase tracking-widest font-medium py-3 text-center transition-colors duration-200"
           >
             View Product

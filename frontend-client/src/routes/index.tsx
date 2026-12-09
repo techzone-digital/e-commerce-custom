@@ -6,6 +6,7 @@ import { AdminPlaceholderDashboard } from '../pages/Admin/AdminPlaceholderDashbo
 import { CustomerLayout } from '../layouts/CustomerLayout';
 import { HomePage } from '../pages/Home';
 import { ShopPage } from '../pages/Shop';
+import { ProductDetailsPage } from '../pages/ProductDetails';
 import { ProtectedRoute } from './ProtectedRoute';
 
 
@@ -25,6 +26,10 @@ export const router = createBrowserRouter([
           {
             path: 'shop',
             element: <ShopPage />,
+          },
+          {
+            path: 'products/:identifier',
+            element: <ProductDetailsPage />,
           },
           // Protected customer account and orders routes
           {

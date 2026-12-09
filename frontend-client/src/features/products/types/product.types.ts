@@ -33,6 +33,7 @@ export interface Product {
   mrp?: number;
   image: string;
   secondaryImage?: string;
+  images?: string[];
   fulfilmentType: FulfilmentType;
   stockQuantity: number | null;
   productionTime: number | null;

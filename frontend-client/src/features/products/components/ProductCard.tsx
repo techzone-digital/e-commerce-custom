@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Heart, Eye } from 'lucide-react';
 import { Product } from '../types/product.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
@@ -41,6 +42,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     }
   };
 
+  const productUrl = `/products/${product.slug || product.id}`;
+
   return (
     <article
       className="group bg-surface flex flex-col h-full transition-all duration-300 hover:shadow-[0_4px_24px_rgba(0,0,0,0.07)]"
@@ -49,21 +52,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     >
       {/* Image Container */}
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-bg/60 flex-shrink-0">
-        {imgError ? (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-bg text-text-secondary/40 text-[11px] font-sans tracking-wider uppercase p-4 text-center gap-2">
-            <span className="w-8 h-px bg-border/60" />
-            <span>Image unavailable</span>
-          </div>
-        ) : (
-          <img
-            src={product.image}
-            alt={product.name}
-            onError={() => setImgError(true)}
-            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-            loading="lazy"
-            decoding="async"
-          />
-        )}
+        <Link to={productUrl} className="block w-full h-full">
+          {imgError ? (
+            <div className="w-full h-full flex flex-col items-center justify-center bg-bg text-text-secondary/40 text-[11px] font-sans tracking-wider uppercase p-4 text-center gap-2">
+              <span className="w-8 h-px bg-border/60" />
+              <span>Image unavailable</span>
+            </div>
+          ) : (
+            <img
+              src={product.image}
+              alt={product.name}
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+              loading="lazy"
+              decoding="async"
+            />
+          )}
+        </Link>
 
         {/* Soft overlay on hover */}
         <div
@@ -136,7 +141,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Product Name */}
         <h3 className="font-serif text-sm sm:text-base text-text-main font-light leading-snug line-clamp-2 group-hover:text-primary transition-colors duration-200 flex-1">
-          {product.name}
+          <Link to={productUrl} className="hover:underline">
+            {product.name}
+          </Link>
         </h3>
 
         {/* Price row */}

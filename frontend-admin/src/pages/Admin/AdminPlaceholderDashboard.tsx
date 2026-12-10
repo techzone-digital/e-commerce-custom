@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { adminLogout } from '@/features/admin/slices/adminAuthSlice';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ShieldCheck,
   LogOut,
@@ -26,7 +26,7 @@ import { ProductManagementPage } from '@/features/products/components/ProductMan
 import { ProductDetailsPage } from '@/features/products/components/ProductDetailsPage';
 
 interface AdminPlaceholderDashboardProps {
-  initialView?: 'product-details' | 'category-details';
+  initialView?: 'overview' | 'products' | 'product-details' | 'categories' | 'category-details';
 }
 
 export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps> = ({
@@ -34,15 +34,35 @@ export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps>
 }) => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { admin } = useAppSelector((state) => state.adminAuth);
-  const [activeTab, setActiveTab] = useState<'overview' | 'categories' | 'products' | 'orders' | 'customers' | 'settings'>(
-    initialView === 'product-details'
-      ? 'products'
-      : initialView === 'category-details'
-        ? 'categories'
-        : 'overview'
-  );
+  const [localTab, setLocalTab] = useState<'orders' | 'customers' | 'settings' | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const routeTab: 'overview' | 'categories' | 'products' =
+    initialView === 'products' || initialView === 'product-details' || pathname.startsWith('/admin/products')
+      ? 'products'
+      : initialView === 'categories' || initialView === 'category-details' || pathname.startsWith('/admin/categories')
+        ? 'categories'
+        : 'overview';
+
+  const activeTab = localTab ?? routeTab;
+
+  const handleNavClick = (id: 'overview' | 'categories' | 'products' | 'orders' | 'customers' | 'settings') => {
+    if (id === 'overview') {
+      setLocalTab(null);
+      navigate('/');
+    } else if (id === 'products') {
+      setLocalTab(null);
+      navigate('/admin/products');
+    } else if (id === 'categories') {
+      setLocalTab(null);
+      navigate('/admin/categories');
+    } else {
+      setLocalTab(id);
+    }
+    setIsMobileMenuOpen(false);
+  };
 
   const handleLogout = () => {
     dispatch(adminLogout());
@@ -86,7 +106,7 @@ export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps>
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => handleNavClick(item.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-medium transition-colors ${
                     isActive
                       ? 'bg-primary/10 text-primary font-semibold'
@@ -168,10 +188,7 @@ export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps>
                   return (
                     <button
                       key={item.id}
-                      onClick={() => {
-                        setActiveTab(item.id);
-                        setIsMobileMenuOpen(false);
-                      }}
+                      onClick={() => handleNavClick(item.id)}
                       className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-medium transition-colors ${
                         isActive
                           ? 'bg-primary/10 text-primary font-semibold'

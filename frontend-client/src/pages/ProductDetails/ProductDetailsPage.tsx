@@ -323,52 +323,65 @@ export const ProductDetailsPage: React.FC = () => {
             )}
 
             {/* Customisation & Fulfilment Highlight Card */}
-            <div className="rounded-xl border border-border bg-surface p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:divide-x sm:divide-border/60">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                  <Palette className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs text-text-secondary font-sans">
-                    Customisation
-                  </p>
-                  <p className="text-sm font-medium text-text-main">
-                    {product.customisationAvailable ? 'Available' : 'Not Available'}
-                  </p>
-                  {product.customisationAvailable && product.customisationDetails && (
-                    <p className="text-xs text-text-secondary mt-1">
-                      {product.customisationDetails}
-                    </p>
-                  )}
-                </div>
-              </div>
+            {(() => {
+              const showAvailabilityBlock =
+                product.fulfilmentType !== 'Ready to Ship' ||
+                product.stockQuantity === null ||
+                product.stockQuantity === 0;
 
-              <div className="flex items-start gap-3 sm:pl-4">
-                <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                  {product.fulfilmentType === 'Ready to Ship' ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <Sparkles className="w-4 h-4" />
+              return (
+                <div
+                  className={`rounded-xl border border-border bg-surface p-4 sm:p-5 grid grid-cols-1 gap-4 ${
+                    showAvailabilityBlock ? 'sm:grid-cols-2 sm:divide-x sm:divide-border/60' : ''
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                      <Palette className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-text-secondary font-sans">
+                        Customisation
+                      </p>
+                      <p className="text-sm font-medium text-text-main">
+                        {product.customisationAvailable ? 'Available' : 'Not Available'}
+                      </p>
+                      {product.customisationAvailable && product.customisationDetails && (
+                        <p className="text-xs text-text-secondary mt-1">
+                          {product.customisationDetails}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {showAvailabilityBlock && (
+                    <div className="flex items-start gap-3 sm:pl-4">
+                      <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                        {product.fulfilmentType === 'Ready to Ship' ? (
+                          <CheckCircle2 className="w-4 h-4" />
+                        ) : (
+                          <Sparkles className="w-4 h-4" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-xs text-text-secondary font-sans">
+                          {product.fulfilmentType === 'Ready to Ship'
+                            ? 'Stock Availability'
+                            : 'Production Time'}
+                        </p>
+                        <p className="text-sm font-medium text-text-main">
+                          {product.fulfilmentType === 'Ready to Ship'
+                            ? 'Out of Stock'
+                            : product.productionTime
+                              ? `${product.productionTime} days`
+                              : 'Made to Order'}
+                        </p>
+                      </div>
+                    </div>
                   )}
                 </div>
-                <div>
-                  <p className="text-xs text-text-secondary font-sans">
-                    {product.fulfilmentType === 'Ready to Ship'
-                      ? 'Stock Availability'
-                      : 'Production Time'}
-                  </p>
-                  <p className="text-sm font-medium text-text-main">
-                    {product.fulfilmentType === 'Ready to Ship'
-                      ? product.stockQuantity !== null && product.stockQuantity > 0
-                        ? `${product.stockQuantity} in stock`
-                        : 'Out of stock'
-                      : product.productionTime
-                        ? `${product.productionTime} days`
-                        : 'Made to Order'}
-                  </p>
-                </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
         </div>
 

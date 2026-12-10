@@ -306,10 +306,12 @@ export const ProductDetailsPage: React.FC = () => {
 
             {/* Material & Availability Badges */}
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs border border-border bg-surface text-text-main font-sans">
-                <Gem className="w-3.5 h-3.5 text-primary" />
-                Material: {product.material}
-              </span>
+              {product.material && (
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs border border-border bg-surface text-text-main font-sans">
+                  <Gem className="w-3.5 h-3.5 text-primary" />
+                  Material: {product.material}
+                </span>
+              )}
               <AvailabilityBadge fulfilmentType={product.fulfilmentType} />
             </div>
 

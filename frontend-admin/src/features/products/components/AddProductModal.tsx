@@ -42,6 +42,8 @@ interface SpecFieldConfig {
   key: string;
   label: string;
   placeholder: string;
+  type?: 'text' | 'select' | 'textarea';
+  options?: string[];
 }
 
 const DEFAULT_SPEC_FIELDS: SpecFieldConfig[] = [
@@ -50,12 +52,37 @@ const DEFAULT_SPEC_FIELDS: SpecFieldConfig[] = [
   { key: 'dimensions', label: 'Dimensions', placeholder: 'e.g., Standard' },
 ];
 
+const MALAS_SPEC_FIELDS: SpecFieldConfig[] = [
+  {
+    key: 'beadType',
+    label: 'Bead Type',
+    placeholder: 'Select bead type',
+    type: 'select',
+    options: ['Spadika', 'Karungali', 'Rudraksha', 'Sandalwood', 'Other'],
+  },
+  {
+    key: 'metalComponent',
+    label: 'Metal Component',
+    placeholder: 'Select metal component',
+    type: 'select',
+    options: ['None', 'Gold-plated', 'Silver', 'Other'],
+  },
+  { key: 'beadSize', label: 'Bead Size', placeholder: 'e.g., 8mm' },
+  { key: 'beadCount', label: 'Bead Count', placeholder: 'e.g., 108 beads' },
+  { key: 'malaLength', label: 'Mala Length', placeholder: 'e.g., 42 inches' },
+  { key: 'weight', label: 'Weight', placeholder: 'e.g., 35.0 grams' },
+  { key: 'pendantDetails', label: 'Pendant Details', placeholder: 'e.g., Gold-plated Om pendant' },
+  {
+    key: 'additionalDetails',
+    label: 'Additional Details',
+    placeholder: 'Any additional details about the mala...',
+    type: 'textarea',
+  },
+];
+
 const CATEGORY_SPEC_FIELDS: Record<string, SpecFieldConfig[]> = {
-  malas: [
-    { key: 'beadSize', label: 'Bead Size', placeholder: 'e.g., 8mm' },
-    { key: 'beadCount', label: 'Bead Count', placeholder: 'e.g., 108 beads' },
-    { key: 'length', label: 'Length', placeholder: 'e.g., 42 inches' },
-  ],
+  malas: MALAS_SPEC_FIELDS,
+  malai: MALAS_SPEC_FIELDS,
   rings: [
     { key: 'goldPurity', label: 'Gold Purity', placeholder: 'e.g., 22K (916 BIS)' },
     { key: 'weight', label: 'Weight', placeholder: 'e.g., 8.2 grams' },
@@ -181,7 +208,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     const fields = CATEGORY_SPEC_FIELDS[specKey] ?? DEFAULT_SPEC_FIELDS;
     const nextSpecValues: Record<string, string> = {};
     for (const field of fields) {
-      const val = editingProduct.specifications[field.label];
+      const val =
+        editingProduct.specifications[field.label] ??
+        (field.key === 'malaLength' ? editingProduct.specifications['Length'] : undefined);
       if (val) {
         nextSpecValues[field.key] = val;
       }
@@ -207,7 +236,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
           const specKey = matchedCategory?.slug ?? editingProduct.categoryId;
           const fields = CATEGORY_SPEC_FIELDS[specKey] ?? DEFAULT_SPEC_FIELDS;
           for (const field of fields) {
-            const val = editingProduct.specifications[field.label];
+            const val =
+              editingProduct.specifications[field.label] ??
+              (field.key === 'malaLength' ? editingProduct.specifications['Length'] : undefined);
             if (val) {
               nextSpecValues[field.key] = val;
             }
@@ -290,6 +321,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     () => categoryOptions.find((c) => c.id === category),
     [categoryOptions, category]
   );
+
+  const isMalaiCategory = selectedCategoryObj?.slug === 'malai';
 
   const currentSpecFields =
     (selectedCategoryObj?.slug &&
@@ -406,7 +439,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       nextErrors.category = 'Category is required.';
     }
 
-    if (!material) {
+    if (!isMalaiCategory && !material) {
       nextErrors.material = 'Material is required.';
     }
 
@@ -478,6 +511,17 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     if (!validate()) return;
 
     const cleanedSpecs: Record<string, string> = {};
+    if (editingProduct?.specifications) {
+      const handledLabels = new Set(currentSpecFields.map((f) => f.label));
+      if (currentSpecFields.some((f) => f.key === 'malaLength')) {
+        handledLabels.add('Length');
+      }
+      for (const [k, v] of Object.entries(editingProduct.specifications)) {
+        if (!handledLabels.has(k) && v && v.trim()) {
+          cleanedSpecs[k] = v.trim();
+        }
+      }
+    }
     for (const field of currentSpecFields) {
       const val = (specValues[field.key] ?? '').trim();
       if (val) {
@@ -497,7 +541,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       const formData = new FormData();
       formData.append('name', name.trim());
       formData.append('categoryId', category);
-      formData.append('material', material);
+      if (!isMalaiCategory && material) {
+        formData.append('material', material);
+      }
       formData.append('price', String(Number(price)));
       if (mrp.trim()) {
         formData.append('mrp', String(Number(mrp.trim())));
@@ -592,7 +638,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     const formData = new FormData();
     formData.append('name', name.trim());
     formData.append('categoryId', category);
-    formData.append('material', material);
+    if (!isMalaiCategory && material) {
+      formData.append('material', material);
+    }
     formData.append('price', String(Number(price)));
     if (mrp.trim()) {
       formData.append('mrp', String(Number(mrp.trim())));
@@ -854,46 +902,74 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-text-main mb-1.5">
-                  Material <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={material}
-                  onChange={(e) => {
-                    setMaterial(e.target.value as ProductMaterial);
-                    if (errors.material) {
-                      setErrors((prev) => ({ ...prev, material: undefined }));
-                    }
-                  }}
-                  className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
-                >
-                  {MATERIALS.map((mat) => (
-                    <option key={mat} value={mat}>
-                      {mat}
-                    </option>
-                  ))}
-                </select>
-                {errors.material && (
-                  <p className="text-[11px] text-red-500 mt-1">
-                    {errors.material}
-                  </p>
-                )}
-              </div>
+              {!isMalaiCategory && (
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1.5">
+                    Material <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={material}
+                    onChange={(e) => {
+                      setMaterial(e.target.value as ProductMaterial);
+                      if (errors.material) {
+                        setErrors((prev) => ({ ...prev, material: undefined }));
+                      }
+                    }}
+                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+                  >
+                    {MATERIALS.map((mat) => (
+                      <option key={mat} value={mat}>
+                        {mat}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.material && (
+                    <p className="text-[11px] text-red-500 mt-1">
+                      {errors.material}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {currentSpecFields.map((field) => (
-                <div key={field.key}>
+                <div
+                  key={field.key}
+                  className={field.type === 'textarea' ? 'sm:col-span-2' : undefined}
+                >
                   <label className="block text-xs font-medium text-text-main mb-1.5">
                     {field.label}{' '}
                     <span className="text-text-secondary">(optional)</span>
                   </label>
-                  <input
-                    type="text"
-                    value={specValues[field.key] ?? ''}
-                    onChange={(e) => handleSpecChange(field.key, e.target.value)}
-                    placeholder={field.placeholder}
-                    className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
-                  />
+                  {field.type === 'select' ? (
+                    <select
+                      value={specValues[field.key] ?? ''}
+                      onChange={(e) => handleSpecChange(field.key, e.target.value)}
+                      className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
+                    >
+                      <option value="">{field.placeholder}</option>
+                      {field.options?.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  ) : field.type === 'textarea' ? (
+                    <textarea
+                      rows={3}
+                      value={specValues[field.key] ?? ''}
+                      onChange={(e) => handleSpecChange(field.key, e.target.value)}
+                      placeholder={field.placeholder}
+                      className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors resize-y"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={specValues[field.key] ?? ''}
+                      onChange={(e) => handleSpecChange(field.key, e.target.value)}
+                      placeholder={field.placeholder}
+                      className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                    />
+                  )}
                 </div>
               ))}
             </div>

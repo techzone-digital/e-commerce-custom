@@ -128,6 +128,10 @@ export const createProduct = async (
   if (!category) {
     throw new AppError('Category not found.', 404);
   }
+
+  if (category.slug !== 'malai' && !data.material) {
+    throw new AppError('Material is required for this category.', 400);
+  }
   if (category.status !== 'active') {
     throw new AppError('Cannot assign a product to an inactive category.', 400);
   }
@@ -471,6 +475,9 @@ export const updateProduct = async (
     }
     if (newCategory.status !== 'active') {
       throw new AppError('Cannot assign a product to an inactive category.', 400);
+    }
+    if (newCategory.slug !== 'malai' && !(data.material ?? product.material)) {
+      throw new AppError('Material is required for this category.', 400);
     }
     categoryChanged = true;
     newCategoryId = newCategory._id;

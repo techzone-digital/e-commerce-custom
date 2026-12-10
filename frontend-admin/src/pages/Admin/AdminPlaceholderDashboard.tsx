@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { adminLogout } from '@/features/admin/slices/adminAuthSlice';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
   LogOut,
@@ -20,46 +20,36 @@ import {
   X,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/common';
-import { CategoryManagementPage } from '@/features/categories/components';
-import { CategoryDetailsPage } from '@/features/categories/components/CategoryDetailsPage';
-import { ProductManagementPage } from '@/features/products/components/ProductManagementPage';
-import { ProductDetailsPage } from '@/features/products/components/ProductDetailsPage';
 
-interface AdminPlaceholderDashboardProps {
-  initialView?: 'overview' | 'products' | 'product-details' | 'categories' | 'category-details';
-}
-
-export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps> = ({
-  initialView,
-}) => {
+export const AdminPlaceholderDashboard: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const location = useLocation();
   const { admin } = useAppSelector((state) => state.adminAuth);
-  const [localTab, setLocalTab] = useState<'orders' | 'customers' | 'settings' | null>(null);
+  const [placeholderTab, setPlaceholderTab] = useState<'overview' | 'orders' | 'customers' | 'settings'>('overview');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const routeTab: 'overview' | 'categories' | 'products' =
-    initialView === 'products' || initialView === 'product-details' || pathname.startsWith('/admin/products')
-      ? 'products'
-      : initialView === 'categories' || initialView === 'category-details' || pathname.startsWith('/admin/categories')
-        ? 'categories'
-        : 'overview';
+  const isCategoriesRoute = location.pathname.startsWith('/admin/categories');
+  const isProductsRoute = location.pathname.startsWith('/admin/products');
+  const isDashboardRoute = !isCategoriesRoute && !isProductsRoute;
 
-  const activeTab = localTab ?? routeTab;
+  const isNavItemActive = (id: string) => {
+    if (id === 'categories') return isCategoriesRoute;
+    if (id === 'products') return isProductsRoute;
+    if (id === 'overview') return isDashboardRoute && placeholderTab === 'overview';
+    return isDashboardRoute && placeholderTab === id;
+  };
 
   const handleNavClick = (id: 'overview' | 'categories' | 'products' | 'orders' | 'customers' | 'settings') => {
-    if (id === 'overview') {
-      setLocalTab(null);
-      navigate('/');
-    } else if (id === 'products') {
-      setLocalTab(null);
-      navigate('/admin/products');
-    } else if (id === 'categories') {
-      setLocalTab(null);
+    if (id === 'categories') {
       navigate('/admin/categories');
+    } else if (id === 'products') {
+      navigate('/admin/products');
     } else {
-      setLocalTab(id);
+      setPlaceholderTab(id);
+      if (location.pathname !== '/') {
+        navigate('/');
+      }
     }
     setIsMobileMenuOpen(false);
   };
@@ -102,7 +92,7 @@ export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps>
           <nav className="p-4 space-y-1.5" aria-label="Admin Navigation">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = activeTab === item.id;
+              const isActive = isNavItemActive(item.id);
               return (
                 <button
                   key={item.id}
@@ -184,7 +174,7 @@ export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps>
               <nav className="p-4 space-y-1.5" aria-label="Admin Mobile Navigation">
                 {navItems.map((item) => {
                   const Icon = item.icon;
-                  const isActive = activeTab === item.id;
+                  const isActive = isNavItemActive(item.id);
                   return (
                     <button
                       key={item.id}
@@ -270,18 +260,8 @@ export const AdminPlaceholderDashboard: React.FC<AdminPlaceholderDashboardProps>
 
         {/* Dashboard Main View */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-6 md:p-8 space-y-6">
-          {activeTab === 'categories' ? (
-            initialView === 'category-details' ? (
-              <CategoryDetailsPage />
-            ) : (
-              <CategoryManagementPage />
-            )
-          ) : activeTab === 'products' ? (
-            initialView === 'product-details' ? (
-              <ProductDetailsPage />
-            ) : (
-              <ProductManagementPage />
-            )
+          {location.pathname !== '/' ? (
+            <Outlet />
           ) : (
             <>
               {/* Welcome Banner */}

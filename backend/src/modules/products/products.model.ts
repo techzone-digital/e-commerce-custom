@@ -59,7 +59,6 @@ const productSchema = new Schema<IProductDocument>(
     material: {
       type: String,
       enum: ['Gold', 'Silver', 'Spadika'],
-      required: [true, 'Material is required'],
     },
     price: {
       type: Number,

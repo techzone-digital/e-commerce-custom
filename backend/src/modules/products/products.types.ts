@@ -15,7 +15,7 @@ export interface IProduct {
   sku: string;
   description: string;
   categoryId: Types.ObjectId;
-  material: ProductMaterial;
+  material?: ProductMaterial;
   price: number;
   mrp?: number;
   images: IProductImage[];
@@ -45,7 +45,7 @@ export interface ProductResponse {
   sku: string;
   description: string;
   categoryId: string;
-  material: ProductMaterial;
+  material?: ProductMaterial;
   price: number;
   mrp?: number;
   images: IProductImage[];
@@ -67,7 +67,7 @@ export interface CreateProductDTO {
   slug?: string;
   description?: string;
   categoryId: string;
-  material: ProductMaterial;
+  material?: ProductMaterial;
   price: number;
   mrp?: number;
   images: IProductImage[];

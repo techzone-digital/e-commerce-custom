@@ -119,7 +119,7 @@ export const createProductSchema = z.object({
       categoryId: z
         .string({ required_error: 'Category ID is required' })
         .regex(OBJECT_ID_REGEX, 'Invalid category ID format'),
-      material: productMaterialSchema,
+      material: productMaterialSchema.optional(),
       price: multipartRequiredNumber('Price is required', 'Price must be a number').pipe(
         z.number().gt(0, 'Price must be greater than zero')
       ),

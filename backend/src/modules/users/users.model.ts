@@ -96,6 +96,11 @@ userSchema.pre('save', async function (next) {
     return next();
   }
 
+  // Skip hashing if password is already a bcrypt hash ($2a$, $2b$, $2y$)
+  if (/^\$2[aby]\$\d{2}\$.{53}$/.test(this.password)) {
+    return next();
+  }
+
   try {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);

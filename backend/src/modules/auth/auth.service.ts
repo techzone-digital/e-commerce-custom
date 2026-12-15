@@ -159,32 +159,18 @@ export const verifySignupOtp = async (
     throw new AppError('An account with this email address already exists.', 409);
   }
 
-  // Create User with pre-hashed password (use native collection / insertOne to avoid double hashing by pre-save hook)
-  const [createdUser] = await User.create(
-    [
-      {
-        name: otpRecord.pendingData.name,
-        email: otpRecord.pendingData.email,
-        phone: otpRecord.pendingData.phone,
-        password: otpRecord.pendingData.passwordHash,
-        role: ROLES.CUSTOMER,
-        isEmailVerified: true,
-        status: 'active',
-      },
-    ],
-    // Bypass Mongoose pre-save re-hashing by updating the password directly to the bcrypt hash
-  );
-
-  // Directly set the password in the database without re-triggering the pre-save bcrypt hash
-  await User.collection.updateOne(
-    { _id: createdUser._id },
-    { $set: { password: otpRecord.pendingData.passwordHash } }
-  );
-
-  const user = await User.findById(createdUser._id);
-  if (!user) {
-    throw new AppError('Failed to complete user registration.', 500);
-  }
+  // Create User with pre-hashed password (pre-save hook skips re-hashing bcrypt hashes)
+  const [user] = await User.create([
+    {
+      name: otpRecord.pendingData.name,
+      email: otpRecord.pendingData.email,
+      phone: otpRecord.pendingData.phone,
+      password: otpRecord.pendingData.passwordHash,
+      role: ROLES.CUSTOMER,
+      isEmailVerified: true,
+      status: 'active',
+    },
+  ]);
 
   // Invalidate OTP record to prevent reuse
   await Otp.findOneAndDelete({ email: normalizedEmail });

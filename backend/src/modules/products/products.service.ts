@@ -341,12 +341,13 @@ export const getPublicProducts = async (
     filter.categoryId = new Types.ObjectId(categoryId);
   }
 
-  if (material) {
-    filter.material = material;
+  if (material && material.length > 0) {
+    filter.material = material.length === 1 ? material[0] : { $in: material };
   }
 
-  if (fulfilmentType) {
-    filter.fulfilmentType = fulfilmentType;
+  if (fulfilmentType && fulfilmentType.length > 0) {
+    filter.fulfilmentType =
+      fulfilmentType.length === 1 ? fulfilmentType[0] : { $in: fulfilmentType };
   }
 
   if (customisationAvailable !== undefined) {

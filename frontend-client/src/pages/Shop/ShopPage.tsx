@@ -131,9 +131,6 @@ export const ShopPage: React.FC = () => {
         sort: sort === 'featured' ? 'newest' : sort,
       };
 
-      if (sort === 'featured') {
-        params.isFeatured = true;
-      }
       if (selectedCategory !== 'all') {
         params.categoryId = selectedCategory;
       }
@@ -161,7 +158,15 @@ export const ShopPage: React.FC = () => {
         categoryName: p.categoryName ?? categoryMap.get(p.categoryId) ?? '',
       }));
 
-      setProducts(enriched);
+      const orderedProducts =
+        sort === 'featured'
+          ? [...enriched].sort(
+              (a, b) =>
+                Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured))
+            )
+          : enriched;
+
+      setProducts(orderedProducts);
       setTotalProducts(result.pagination.total);
       setTotalPages(Math.max(1, result.pagination.totalPages));
     } catch {

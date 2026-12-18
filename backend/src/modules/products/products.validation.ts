@@ -73,6 +73,20 @@ const multipartOptionalNumber = (invalidTypeError: string) =>
     z.number({ invalid_type_error: invalidTypeError }).optional()
   );
 
+const multipartNullableOptionalNumber = (invalidTypeError: string) =>
+  z.preprocess(
+    (val) => {
+      if (val === undefined) return undefined;
+      if (val === null || val === '' || val === 'null') return null;
+      if (typeof val === 'string') {
+        const parsed = Number(val);
+        return Number.isNaN(parsed) ? val : parsed;
+      }
+      return val;
+    },
+    z.number({ invalid_type_error: invalidTypeError }).gt(0, 'MRP must be greater than zero').nullable().optional()
+  );
+
 const multipartNullableInt = z.preprocess((val) => {
   if (val === null || val === undefined || val === '' || val === 'null') {
     return null;
@@ -160,7 +174,12 @@ export const createProductSchema = z.object({
     })
     .strict()
     .superRefine((data, ctx) => {
-      if (data.mrp !== undefined && data.mrp < data.price) {
+      if (
+        data.mrp !== undefined &&
+        data.mrp !== null &&
+        data.price !== undefined &&
+        data.mrp < data.price
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['mrp'],
@@ -237,9 +256,7 @@ export const updateProductSchema = z.object({
       price: multipartOptionalNumber('Price must be a number').pipe(
         z.number().gt(0, 'Price must be greater than zero').optional()
       ),
-      mrp: multipartOptionalNumber('MRP must be a number').pipe(
-        z.number().gt(0, 'MRP must be greater than zero').optional()
-      ),
+      mrp: multipartNullableOptionalNumber('MRP must be a number'),
       existingImages: multipartExistingImages.optional(),
       fulfilmentType: fulfilmentTypeSchema.optional(),
       stockQuantity: multipartNullableInt
@@ -262,7 +279,12 @@ export const updateProductSchema = z.object({
     })
     .strict()
     .superRefine((data, ctx) => {
-      if (data.mrp !== undefined && data.price !== undefined && data.mrp < data.price) {
+      if (
+        data.mrp !== undefined &&
+        data.mrp !== null &&
+        data.price !== undefined &&
+        data.mrp < data.price
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['mrp'],

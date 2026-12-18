@@ -341,12 +341,13 @@ export const getPublicProducts = async (
     filter.categoryId = new Types.ObjectId(categoryId);
   }
 
-  if (material) {
-    filter.material = material;
+  if (material && material.length > 0) {
+    filter.material = material.length === 1 ? material[0] : { $in: material };
   }
 
-  if (fulfilmentType) {
-    filter.fulfilmentType = fulfilmentType;
+  if (fulfilmentType && fulfilmentType.length > 0) {
+    filter.fulfilmentType =
+      fulfilmentType.length === 1 ? fulfilmentType[0] : { $in: fulfilmentType };
   }
 
   if (customisationAvailable !== undefined) {
@@ -514,7 +515,8 @@ export const updateProduct = async (
   const removedImages = product.images.filter((img) => !keptPublicIds.has(img.publicId));
 
   const mergedPrice = data.price !== undefined ? data.price : product.price;
-  const mergedMrp = data.mrp !== undefined ? data.mrp : product.mrp;
+  const mergedMrp =
+    data.mrp === null ? undefined : data.mrp !== undefined ? data.mrp : product.mrp;
   const mergedFulfilmentType =
     data.fulfilmentType !== undefined ? data.fulfilmentType : product.fulfilmentType;
 
@@ -597,7 +599,11 @@ export const updateProduct = async (
   if (categoryChanged && newCategoryId) product.categoryId = newCategoryId;
   if (data.material !== undefined) product.material = data.material;
   if (data.price !== undefined) product.price = data.price;
-  if (data.mrp !== undefined) product.mrp = data.mrp;
+  if (data.mrp === null) {
+    product.mrp = undefined;
+  } else if (data.mrp !== undefined) {
+    product.mrp = data.mrp;
+  }
   if (data.existingImages !== undefined || newFiles.length > 0) {
     product.images = [...keptImages, ...uploadedImages];
   }
@@ -616,8 +622,11 @@ export const updateProduct = async (
   }
   if (data.customisationAvailable !== undefined) {
     product.customisationAvailable = data.customisationAvailable;
+    if (data.customisationAvailable === false) {
+      product.customisationDetails = null;
+    }
   }
-  if (data.customisationDetails !== undefined) {
+  if (data.customisationDetails !== undefined && product.customisationAvailable !== false) {
     product.customisationDetails = data.customisationDetails;
   }
   if (data.status !== undefined) product.status = data.status;

@@ -71,8 +71,8 @@ export interface PublicProductsQueryParams {
   limit?: number;
   search?: string;
   categoryId?: string;
-  material?: ProductMaterial;
-  fulfilmentType?: FulfilmentType;
+  material?: ProductMaterial | string;
+  fulfilmentType?: FulfilmentType | string;
   customisationAvailable?: boolean;
   isFeatured?: boolean;
   isNew?: boolean;

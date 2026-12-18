@@ -11,6 +11,19 @@ const fulfilmentTypeSchema = z.enum(['Ready to Ship', 'Made to Order'], {
   errorMap: () => ({ message: 'Fulfilment type must be Ready to Ship or Made to Order' }),
 });
 
+const commaSeparatedEnumArray = <T extends [string, ...string[]]>(
+  enumSchema: z.ZodEnum<T>
+) =>
+  z.preprocess((val) => {
+    if (val === undefined || val === null || val === '') return undefined;
+    const rawItems = Array.isArray(val) ? val : [val];
+    const parsed = rawItems
+      .flatMap((item) => (typeof item === 'string' ? item.split(',') : [item]))
+      .map((item) => (typeof item === 'string' ? item.trim() : item))
+      .filter((item) => item !== '');
+    return parsed.length > 0 ? parsed : undefined;
+  }, z.array(enumSchema).optional());
+
 const productStatusSchema = z.enum(['active', 'inactive', 'draft'], {
   errorMap: () => ({ message: 'Status must be active, inactive, or draft' }),
 });
@@ -58,6 +71,20 @@ const multipartOptionalNumber = (invalidTypeError: string) =>
       return val;
     },
     z.number({ invalid_type_error: invalidTypeError }).optional()
+  );
+
+const multipartNullableOptionalNumber = (invalidTypeError: string) =>
+  z.preprocess(
+    (val) => {
+      if (val === undefined) return undefined;
+      if (val === null || val === '' || val === 'null') return null;
+      if (typeof val === 'string') {
+        const parsed = Number(val);
+        return Number.isNaN(parsed) ? val : parsed;
+      }
+      return val;
+    },
+    z.number({ invalid_type_error: invalidTypeError }).gt(0, 'MRP must be greater than zero').nullable().optional()
   );
 
 const multipartNullableInt = z.preprocess((val) => {
@@ -147,7 +174,12 @@ export const createProductSchema = z.object({
     })
     .strict()
     .superRefine((data, ctx) => {
-      if (data.mrp !== undefined && data.mrp < data.price) {
+      if (
+        data.mrp !== undefined &&
+        data.mrp !== null &&
+        data.price !== undefined &&
+        data.mrp < data.price
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['mrp'],
@@ -224,9 +256,7 @@ export const updateProductSchema = z.object({
       price: multipartOptionalNumber('Price must be a number').pipe(
         z.number().gt(0, 'Price must be greater than zero').optional()
       ),
-      mrp: multipartOptionalNumber('MRP must be a number').pipe(
-        z.number().gt(0, 'MRP must be greater than zero').optional()
-      ),
+      mrp: multipartNullableOptionalNumber('MRP must be a number'),
       existingImages: multipartExistingImages.optional(),
       fulfilmentType: fulfilmentTypeSchema.optional(),
       stockQuantity: multipartNullableInt
@@ -249,7 +279,12 @@ export const updateProductSchema = z.object({
     })
     .strict()
     .superRefine((data, ctx) => {
-      if (data.mrp !== undefined && data.price !== undefined && data.mrp < data.price) {
+      if (
+        data.mrp !== undefined &&
+        data.mrp !== null &&
+        data.price !== undefined &&
+        data.mrp < data.price
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['mrp'],
@@ -308,8 +343,8 @@ export const getPublicProductsQuerySchema = z.object({
         .default(10),
       search: z.string().trim().optional(),
       categoryId: z.string().regex(OBJECT_ID_REGEX, 'Invalid category ID format').optional(),
-      material: productMaterialSchema.optional(),
-      fulfilmentType: fulfilmentTypeSchema.optional(),
+      material: commaSeparatedEnumArray(productMaterialSchema),
+      fulfilmentType: commaSeparatedEnumArray(fulfilmentTypeSchema),
       customisationAvailable: multipartBoolean.optional(),
       isFeatured: multipartBoolean.optional(),
       isNew: multipartBoolean.optional(),

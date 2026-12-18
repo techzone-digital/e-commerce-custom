@@ -47,6 +47,6 @@ router.patch(
   updateProduct
 );
 
-router.delete('/:id', deleteProduct);
+router.delete('/:id', validate(productIdParamSchema), deleteProduct);
 
 export default router;

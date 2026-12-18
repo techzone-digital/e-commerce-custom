@@ -119,9 +119,6 @@ export const ShopPage: React.FC = () => {
     return counts;
   }, [fetchedCategories]);
 
-  const requiresClientMultiFilter =
-    selectedMaterials.length > 1 || selectedFulfilmentTypes.length > 1;
-
   const fetchProducts = useCallback(async () => {
     if (!categoriesLoaded) return;
     setIsLoading(true);
@@ -129,22 +126,19 @@ export const ShopPage: React.FC = () => {
 
     try {
       const params: PublicProductsQueryParams = {
-        page: requiresClientMultiFilter ? 1 : page,
-        limit: requiresClientMultiFilter ? 100 : PAGE_LIMIT,
+        page,
+        limit: PAGE_LIMIT,
         sort: sort === 'featured' ? 'newest' : sort,
       };
 
-      if (sort === 'featured') {
-        params.isFeatured = true;
-      }
       if (selectedCategory !== 'all') {
         params.categoryId = selectedCategory;
       }
-      if (selectedMaterials.length === 1) {
-        params.material = selectedMaterials[0];
+      if (selectedMaterials.length > 0) {
+        params.material = selectedMaterials.join(',');
       }
-      if (selectedFulfilmentTypes.length === 1) {
-        params.fulfilmentType = selectedFulfilmentTypes[0];
+      if (selectedFulfilmentTypes.length > 0) {
+        params.fulfilmentType = selectedFulfilmentTypes.join(',');
       }
       if (customisableOnly) {
         params.customisationAvailable = true;
@@ -164,32 +158,17 @@ export const ShopPage: React.FC = () => {
         categoryName: p.categoryName ?? categoryMap.get(p.categoryId) ?? '',
       }));
 
-      if (requiresClientMultiFilter) {
-        const filtered = enriched.filter((p) => {
-          if (
-            selectedMaterials.length > 0 &&
-            !selectedMaterials.includes(p.material)
-          ) {
-            return false;
-          }
-          if (
-            selectedFulfilmentTypes.length > 0 &&
-            !selectedFulfilmentTypes.includes(p.fulfilmentType)
-          ) {
-            return false;
-          }
-          return true;
-        });
-        const computedTotalPages = Math.max(1, Math.ceil(filtered.length / PAGE_LIMIT));
-        const start = (page - 1) * PAGE_LIMIT;
-        setProducts(filtered.slice(start, start + PAGE_LIMIT));
-        setTotalProducts(filtered.length);
-        setTotalPages(computedTotalPages);
-      } else {
-        setProducts(enriched);
-        setTotalProducts(result.pagination.total);
-        setTotalPages(Math.max(1, result.pagination.totalPages));
-      }
+      const orderedProducts =
+        sort === 'featured'
+          ? [...enriched].sort(
+              (a, b) =>
+                Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured))
+            )
+          : enriched;
+
+      setProducts(orderedProducts);
+      setTotalProducts(result.pagination.total);
+      setTotalPages(Math.max(1, result.pagination.totalPages));
     } catch {
       setError('Unable to load products right now. Please try again.');
     } finally {
@@ -197,7 +176,6 @@ export const ShopPage: React.FC = () => {
     }
   }, [
     categoriesLoaded,
-    requiresClientMultiFilter,
     page,
     sort,
     selectedCategory,

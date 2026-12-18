@@ -446,7 +446,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     const isEditing = Boolean(editingProduct);
     const trimmedMrp = mrp.trim();
     const shouldValidateMrp =
-      !isEditing || editingProduct?.mrp !== undefined || trimmedMrp !== '';
+      !isEditing || trimmedMrp !== '';
     const parsedMrp = Number(trimmedMrp);
     const isMrpValid =
       Boolean(trimmedMrp) && !Number.isNaN(parsedMrp) && parsedMrp > 0;
@@ -547,6 +547,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       formData.append('price', String(Number(price)));
       if (mrp.trim()) {
         formData.append('mrp', String(Number(mrp.trim())));
+      } else if (editingProduct?.mrp !== undefined) {
+        formData.append('mrp', '');
       }
       if (description.trim()) {
         formData.append('description', description.trim());

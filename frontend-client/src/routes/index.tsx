@@ -7,6 +7,7 @@ import { CustomerLayout } from '../layouts/CustomerLayout';
 import { HomePage } from '../pages/Home';
 import { ShopPage } from '../pages/Shop';
 import { ProductDetailsPage } from '../pages/ProductDetails';
+import { NotFoundPage } from '../pages/NotFound/NotFoundPage';
 import { ProtectedRoute } from './ProtectedRoute';
 
 
@@ -53,6 +54,10 @@ export const router = createBrowserRouter([
                 </div>
               </ProtectedRoute>
             ),
+          },
+          {
+            path: '*',
+            element: <NotFoundPage />,
           },
         ],
       },

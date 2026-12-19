@@ -7,6 +7,7 @@ import { CustomerLayout } from '../layouts/CustomerLayout';
 import { HomePage } from '../pages/Home';
 import { ShopPage } from '../pages/Shop';
 import { ProductDetailsPage } from '../pages/ProductDetails';
+import { CartPage } from '../pages/Cart/CartPage';
 import { NotFoundPage } from '../pages/NotFound/NotFoundPage';
 import { ProtectedRoute } from './ProtectedRoute';
 
@@ -31,6 +32,10 @@ export const router = createBrowserRouter([
           {
             path: 'products/:identifier',
             element: <ProductDetailsPage />,
+          },
+          {
+            path: 'cart',
+            element: <CartPage />,
           },
           // Protected customer account and orders routes
           {

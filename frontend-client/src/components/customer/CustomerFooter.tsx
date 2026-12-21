@@ -56,14 +56,13 @@ export const CustomerFooter: React.FC = () => {
                 { Icon: Facebook, label: 'Facebook' },
                 { Icon: Twitter, label: 'Twitter' },
               ].map(({ Icon, label }) => (
-                <a
+                <span
                   key={label}
-                  href="#"
                   aria-label={label}
                   className="w-9 h-9 rounded-full border border-border flex items-center justify-center text-text-secondary hover:text-primary hover:border-primary transition-colors duration-200"
                 >
                   <Icon className="w-4 h-4" strokeWidth={1.75} />
-                </a>
+                </span>
               ))}
             </div>
           </div>

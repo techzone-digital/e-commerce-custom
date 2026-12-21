@@ -186,11 +186,6 @@ export const FeaturedProducts: React.FC = () => {
             ))}
           </div>
         )}
-
-        {/* Sample data notice */}
-        <p className="mt-8 text-center text-xs text-text-secondary/50 italic font-sans">
-          * Product images and details shown are sample UI content only.
-        </p>
       </div>
     </section>
   );

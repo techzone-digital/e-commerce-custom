@@ -49,7 +49,7 @@ export const CategorySection: React.FC = () => {
             </h2>
           </div>
           <Link
-            to="/categories"
+            to="/shop"
             className="inline-flex items-center gap-2 text-xs uppercase tracking-widest font-medium text-text-secondary hover:text-primary transition-colors duration-200 group flex-shrink-0"
           >
             View All

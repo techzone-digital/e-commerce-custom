@@ -20,7 +20,7 @@ import { logout } from '@/features/auth/slices/authSlice';
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'The Collections', to: '/shop' },
-  { label: 'Explore', to: '/categories' },
+  { label: 'Explore', to: '/shop' },
   { label: 'Get in Touch', to: '/contact' },
 ];
 
@@ -128,13 +128,13 @@ export const CustomerHeader: React.FC = () => {
               </button>
 
               {/* Cart */}
-              <button
-                type="button"
+              <Link
+                to="/cart"
                 aria-label="Shopping bag"
                 className="p-2.5 rounded-full text-text-secondary hover:text-primary hover:bg-primary/8 transition-colors duration-200 relative"
               >
                 <ShoppingBag className="w-4.5 h-4.5" strokeWidth={1.75} />
-              </button>
+              </Link>
 
               {/* Account Dropdown */}
               <AccountDropdown />
@@ -230,15 +230,15 @@ export const CustomerHeader: React.FC = () => {
               <span>Wishlist</span>
             </button>
             <div className="w-px h-3.5 bg-border" aria-hidden="true" />
-            <button
-              type="button"
+            <Link
+              to="/cart"
               aria-label="Shopping bag"
               onClick={closeMobileMenu}
               className="flex items-center gap-1.5 text-xs text-text-secondary hover:text-primary transition-colors py-1 px-2"
             >
               <ShoppingBag className="w-4 h-4" strokeWidth={1.75} />
               <span>Cart</span>
-            </button>
+            </Link>
           </div>
 
           {/* Main Navigation Links */}

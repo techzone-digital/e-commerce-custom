@@ -8,7 +8,7 @@ interface ShopHeaderProps {
 
 export const ShopHeader: React.FC<ShopHeaderProps> = ({ totalCount }) => {
   return (
-    <section className="relative overflow-hidden bg-bg pt-8 pb-12 sm:pb-16 border-b border-border/60">
+    <section className="relative overflow-hidden bg-bg pt-2 pb-10 sm:pb-12 border-b border-border/60">
       {/* Subtle decorative element */}
       <div className="absolute top-0 right-0 w-64 h-64 opacity-[0.03] pointer-events-none" aria-hidden="true">
         <svg viewBox="0 0 200 200" fill="currentColor" className="text-primary w-full h-full">
@@ -20,7 +20,7 @@ export const ShopHeader: React.FC<ShopHeaderProps> = ({ totalCount }) => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-8">
+        <nav aria-label="Breadcrumb" className="mb-5">
           <ol className="flex items-center gap-2 text-[10px] uppercase font-sans tracking-[0.22em] text-text-secondary">
             <li>
               <Link to="/" className="hover:text-primary transition-colors duration-200">

@@ -103,7 +103,7 @@ export const CartPage: React.FC = () => {
   }
 
   return (
-    <section className="py-10 sm:py-14 lg:py-16 bg-background transition-colors duration-200">
+    <section className="pt-4 pb-10 sm:pt-6 sm:pb-14 lg:pb-16 bg-background transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Page Heading */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 mb-8 border-b border-border">

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, Eye } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Heart, Eye, ShoppingBag, Loader2 } from 'lucide-react';
 import { Product } from '../types/product.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { addToCart } from '@/features/cart/slices/cartSlice';
 
 export interface ProductCardProps {
   product: Product;
@@ -17,9 +19,44 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onToggleWishlist,
   isWishlisted: externalWishlisted,
 }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const dispatch = useAppDispatch();
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
+  const { isUpdating: isCartUpdating } = useAppSelector((state) => state.cart);
+
   const [internalWishlist, setInternalWishlist] = useState<boolean>(false);
   const [imgError, setImgError] = useState<boolean>(false);
   const [isHovered, setIsHovered] = useState<boolean>(false);
+  const [cartFeedback, setCartFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  const isOutOfStock =
+    product.fulfilmentType === 'Ready to Ship' &&
+    (product.stockQuantity === null || product.stockQuantity <= 0);
+  const isUnavailable = product.status !== 'Active' || isOutOfStock;
+
+  const handleAddToCart = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isUnavailable || isCartUpdating) return;
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location.pathname } });
+      return;
+    }
+    setCartFeedback(null);
+    try {
+      await dispatch(addToCart({ productId: product.id, quantity: 1 })).unwrap();
+      setCartFeedback({ type: 'success', message: 'Added to bag' });
+    } catch (err) {
+      setCartFeedback({
+        type: 'error',
+        message: typeof err === 'string' ? err : 'Failed to add',
+      });
+    }
+  };
 
   const isFavorited =
     externalWishlisted !== undefined ? externalWishlisted : internalWishlist;
@@ -155,6 +192,42 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             Incl. tax
           </span>
         </div>
+
+        {/* Add to Cart */}
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={isUnavailable || isCartUpdating}
+          className="w-full py-2 px-3 bg-primary hover:bg-primary-hover text-surface text-[10px] font-sans font-medium tracking-[0.18em] uppercase transition-colors duration-200 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isCartUpdating ? (
+            <>
+              <Loader2 className="w-3 h-3 animate-spin" />
+              <span>Adding...</span>
+            </>
+          ) : isOutOfStock ? (
+            <span>Out of Stock</span>
+          ) : product.status !== 'Active' ? (
+            <span>Unavailable</span>
+          ) : (
+            <>
+              <ShoppingBag className="w-3 h-3" />
+              <span>Add to Cart</span>
+            </>
+          )}
+        </button>
+
+        {cartFeedback && (
+          <p
+            className={`text-[10px] font-sans text-center ${
+              cartFeedback.type === 'success'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-red-600 dark:text-red-400'
+            }`}
+          >
+            {cartFeedback.message}
+          </p>
+        )}
       </div>
     </article>
   );

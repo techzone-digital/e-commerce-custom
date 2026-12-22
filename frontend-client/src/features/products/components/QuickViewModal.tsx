@@ -1,7 +1,10 @@
-import React from 'react';
-import { X, CheckCircle, ShieldCheck, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { X, CheckCircle, ShieldCheck, Sparkles, ShoppingBag, Loader2 } from 'lucide-react';
 import { Product } from '../types/product.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { addToCart } from '@/features/cart/slices/cartSlice';
 
 interface QuickViewModalProps {
   product: Product | null;
@@ -14,7 +17,48 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
   product,
   onClose,
 }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const dispatch = useAppDispatch();
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
+  const { isUpdating: isCartUpdating } = useAppSelector((state) => state.cart);
+  const [cartFeedback, setCartFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setCartFeedback(null);
+  }, [product?.id]);
+
   if (!product) return null;
+
+  const isOutOfStock =
+    product.fulfilmentType === 'Ready to Ship' &&
+    (product.stockQuantity === null || product.stockQuantity <= 0);
+  const isUnavailable = product.status !== 'Active' || isOutOfStock;
+
+  const handleAddToCart = async () => {
+    if (isUnavailable || isCartUpdating) return;
+    if (!isAuthenticated) {
+      onClose();
+      navigate('/login', { state: { from: location.pathname } });
+      return;
+    }
+    setCartFeedback(null);
+    try {
+      await dispatch(addToCart({ productId: product.id, quantity: 1 })).unwrap();
+      setCartFeedback({
+        type: 'success',
+        message: 'Added to your bag.',
+      });
+    } catch (err) {
+      setCartFeedback({
+        type: 'error',
+        message: typeof err === 'string' ? err : 'Failed to add item to bag.',
+      });
+    }
+  };
 
   return (
     <div
@@ -154,13 +198,59 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full py-3 px-6 bg-primary hover:bg-primary-hover text-surface text-[11px] font-sans font-medium tracking-[0.2em] uppercase transition-colors duration-200 text-center"
-            >
-              Close Preview
-            </button>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={isUnavailable || isCartUpdating}
+                className="w-full py-3 px-6 bg-primary hover:bg-primary-hover text-surface text-[11px] font-sans font-medium tracking-[0.2em] uppercase transition-colors duration-200 text-center inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isCartUpdating ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Adding to Bag...</span>
+                  </>
+                ) : isOutOfStock ? (
+                  <span>Out of Stock</span>
+                ) : product.status !== 'Active' ? (
+                  <span>Currently Unavailable</span>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>Add to Cart</span>
+                  </>
+                )}
+              </button>
+
+              {cartFeedback && (
+                <p
+                  className={`text-xs font-sans text-center ${
+                    cartFeedback.type === 'success'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-red-600 dark:text-red-400'
+                  }`}
+                >
+                  {cartFeedback.message}{' '}
+                  {cartFeedback.type === 'success' && (
+                    <Link
+                      to="/cart"
+                      onClick={onClose}
+                      className="underline hover:no-underline ml-1"
+                    >
+                      View Bag
+                    </Link>
+                  )}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full py-2.5 px-6 border border-border hover:border-primary text-text-main text-[11px] font-sans font-medium tracking-[0.2em] uppercase transition-colors duration-200 text-center"
+              >
+                Close Preview
+              </button>
+            </div>
           </div>
         </div>
       </div>

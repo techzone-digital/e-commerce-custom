@@ -3,6 +3,7 @@ import { authRoutes, adminAuthRoutes } from '../modules/auth/auth.routes.js';
 import { adminUserRoutes } from '../modules/users/users.routes.js';
 import { adminCategoryRoutes, publicCategoryRoutes } from '../modules/categories/categories.routes.js';
 import adminProductRoutes, { publicProductRoutes } from '../modules/products/products.routes.js';
+import { cartRoutes } from '../modules/cart/cart.routes.js';
 
 export const apiRouter = Router();
 
@@ -12,6 +13,9 @@ apiRouter.use('/auth', authRoutes);
 // Public catalog routes -> /api/v1/categories/* & /api/v1/products/*
 apiRouter.use('/categories', publicCategoryRoutes);
 apiRouter.use('/products', publicProductRoutes);
+
+// Customer cart routes -> /api/v1/cart/*
+apiRouter.use('/cart', cartRoutes);
 
 // Admin routes -> /api/v1/admin/*
 apiRouter.use('/admin', adminAuthRoutes);

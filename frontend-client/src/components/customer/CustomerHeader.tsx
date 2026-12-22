@@ -16,6 +16,7 @@ import { AnnouncementBar } from './AnnouncementBar';
 import { AccountDropdown } from './AccountDropdown';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout } from '@/features/auth/slices/authSlice';
+import { fetchCart } from '@/features/cart/slices/cartSlice';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
@@ -29,7 +30,15 @@ export const CustomerHeader: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const { user, isAuthenticated } = useAppSelector((state) => state.auth);
+  const { user, isAuthenticated, isInitialized } = useAppSelector((state) => state.auth);
+  const { cart, items, isLoading: isCartLoading } = useAppSelector((state) => state.cart);
+  const cartCount = items.reduce((total, item) => total + item.quantity, 0);
+
+  useEffect(() => {
+    if (isInitialized && isAuthenticated && !cart && !isCartLoading) {
+      dispatch(fetchCart());
+    }
+  }, [dispatch, isInitialized, isAuthenticated, cart, isCartLoading]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -134,6 +143,11 @@ export const CustomerHeader: React.FC = () => {
                 className="p-2.5 rounded-full text-text-secondary hover:text-primary hover:bg-primary/8 transition-colors duration-200 relative"
               >
                 <ShoppingBag className="w-4.5 h-4.5" strokeWidth={1.75} />
+                {cartCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-sans font-medium flex items-center justify-center leading-none">
+                    {cartCount}
+                  </span>
+                )}
               </Link>
 
               {/* Account Dropdown */}
@@ -238,6 +252,11 @@ export const CustomerHeader: React.FC = () => {
             >
               <ShoppingBag className="w-4 h-4" strokeWidth={1.75} />
               <span>Cart</span>
+              {cartCount > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-sans font-medium flex items-center justify-center leading-none">
+                  {cartCount}
+                </span>
+              )}
             </Link>
           </div>
 

@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
   Gem,
+  Loader2,
   Palette,
+  ShoppingBag,
   Sparkles,
 } from 'lucide-react';
 import { AxiosError } from 'axios';
@@ -14,6 +16,8 @@ import { productService } from '../../features/products/services/product.service
 import { categoryService } from '../../features/categories/services/category.service';
 import { Product } from '../../features/products/types/product.types';
 import { AvailabilityBadge } from '../../features/products/components';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { addToCart } from '@/features/cart/slices/cartSlice';
 
 const formatPrice = (price: number): string =>
   new Intl.NumberFormat('en-IN', {
@@ -24,6 +28,11 @@ const formatPrice = (price: number): string =>
 
 export const ProductDetailsPage: React.FC = () => {
   const { identifier } = useParams<{ identifier: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const dispatch = useAppDispatch();
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
+  const { isUpdating: isCartUpdating } = useAppSelector((state) => state.cart);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [categoryName, setCategoryName] = useState<string>('');
@@ -31,6 +40,10 @@ export const ProductDetailsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isNotFound, setIsNotFound] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [cartFeedback, setCartFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   const fetchProductDetails = useCallback(async () => {
     if (!identifier) {
@@ -378,6 +391,84 @@ export const ProductDetailsPage: React.FC = () => {
                         </p>
                       </div>
                     </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Add to Cart Action */}
+            {(() => {
+              const isOutOfStock =
+                product.fulfilmentType === 'Ready to Ship' &&
+                (product.stockQuantity === null || product.stockQuantity <= 0);
+              const isUnavailable = product.status !== 'Active' || isOutOfStock;
+
+              const handleAddToCart = async () => {
+                if (isUnavailable || isCartUpdating) return;
+                if (!isAuthenticated) {
+                  navigate('/login', { state: { from: location.pathname } });
+                  return;
+                }
+                setCartFeedback(null);
+                try {
+                  await dispatch(
+                    addToCart({ productId: product.id, quantity: 1 })
+                  ).unwrap();
+                  setCartFeedback({
+                    type: 'success',
+                    message: 'Added to your bag.',
+                  });
+                } catch (err) {
+                  setCartFeedback({
+                    type: 'error',
+                    message:
+                      typeof err === 'string'
+                        ? err
+                        : 'Failed to add item to bag.',
+                  });
+                }
+              };
+
+              return (
+                <div className="space-y-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    disabled={isUnavailable || isCartUpdating}
+                    className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-sm bg-primary text-white text-xs uppercase tracking-[0.2em] font-sans font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {isCartUpdating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Adding to Bag...</span>
+                      </>
+                    ) : isOutOfStock ? (
+                      <span>Out of Stock</span>
+                    ) : product.status !== 'Active' ? (
+                      <span>Currently Unavailable</span>
+                    ) : (
+                      <>
+                        <ShoppingBag className="w-4 h-4" />
+                        <span>Add to Cart</span>
+                      </>
+                    )}
+                  </button>
+
+                  {cartFeedback && (
+                    <p
+                      className={`text-xs font-sans ${
+                        cartFeedback.type === 'success'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {cartFeedback.message}{' '}
+                      {cartFeedback.type === 'success' && (
+                        <Link to="/cart" className="underline hover:no-underline ml-1">
+                          View Bag
+                        </Link>
+                      )}
+                    </p>
                   )}
                 </div>
               );

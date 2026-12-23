@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { X, Upload, Trash2, Loader2, AlertCircle } from 'lucide-react';
+import { X, Loader2, AlertCircle } from 'lucide-react';
 import {
   BackendProductStatus,
   FulfilmentType,
@@ -12,6 +12,22 @@ import {
 import { productService } from '../services/product.service';
 import { categoryService } from '../../categories/services/category.service';
 import { Category } from '../../categories/types/category.types';
+import {
+  CATEGORY_SPEC_FIELDS,
+  DEFAULT_SPEC_FIELDS,
+  MATERIALS,
+} from '../config/productSpecConfig';
+import {
+  buildCleanedSpecifications,
+  hydrateSpecValues,
+  isSpecFieldVisible as checkSpecFieldVisible,
+} from '../utils/productSpecHelpers';
+import {
+  FormErrors,
+  validateProductForm,
+} from '../utils/productFormValidation';
+import { ProductSpecsSection } from './ProductSpecsSection';
+import { ProductImagesSection } from './ProductImagesSection';
 
 interface AddProductModalProps {
   isOpen: boolean;
@@ -22,119 +38,8 @@ interface AddProductModalProps {
   editingProduct?: Product | null;
 }
 
-interface FormErrors {
-  name?: string;
-  sku?: string;
-  category?: string;
-  material?: string;
-  mrp?: string;
-  price?: string;
-  stockQuantity?: string;
-  productionTime?: string;
-  customisationDetails?: string;
-  image?: string;
-  secondaryImage?: string;
-  specs?: Record<string, string>;
-}
-
 type CategoryOption = Exclude<ProductCategory, 'All Jewellery'>;
 
-interface SpecFieldConfig {
-  key: string;
-  label: string;
-  placeholder: string;
-  type?: 'text' | 'select' | 'textarea' | 'number';
-  options?: string[];
-}
-
-const DEFAULT_SPEC_FIELDS: SpecFieldConfig[] = [
-  { key: 'materialPurity', label: 'Material/Purity', placeholder: 'e.g., 22K Yellow Gold / 925 Silver' },
-  { key: 'weight', label: 'Weight', placeholder: 'e.g., 15.0 grams' },
-  { key: 'dimensions', label: 'Dimensions', placeholder: 'e.g., Standard' },
-];
-
-const MALAS_SPEC_FIELDS: SpecFieldConfig[] = [
-  {
-    key: 'beadType',
-    label: 'Bead Type',
-    placeholder: 'Select bead type',
-    type: 'select',
-    options: ['Spadika', 'Karungali', 'Rudraksha', 'Sandalwood', 'Other'],
-  },
-  {
-    key: 'metalType',
-    label: 'Metal Type',
-    placeholder: 'Select metal type',
-    type: 'select',
-    options: ['None', 'Gold', 'Silver', 'Gold + Silver', 'Other'],
-  },
-  {
-    key: 'goldPurity',
-    label: 'Gold Purity',
-    placeholder: 'Select gold purity',
-    type: 'select',
-    options: ['9K (375)', '14K (585)', '18K (750)', '20K (833)', '22K (916)', '23K (958)', '24K (995)'],
-  },
-  {
-    key: 'goldWeight',
-    label: 'Gold Weight (grams)',
-    placeholder: 'e.g., 5.2',
-    type: 'number',
-  },
-  {
-    key: 'silverPurity',
-    label: 'Silver Purity',
-    placeholder: 'Select silver purity',
-    type: 'select',
-    options: ['800', '835', '900', '925', '958', '970', '990', '999'],
-  },
-  {
-    key: 'silverWeight',
-    label: 'Silver Weight (grams)',
-    placeholder: 'e.g., 12.5',
-    type: 'number',
-  },
-  { key: 'beadSize', label: 'Bead Size', placeholder: 'e.g., 8mm' },
-  { key: 'beadCount', label: 'Bead Count', placeholder: 'e.g., 108 beads' },
-  { key: 'malaLength', label: 'Mala Length', placeholder: 'e.g., 42 inches' },
-  { key: 'weight', label: 'Total Weight (grams)', placeholder: 'e.g., 35.0', type: 'number' },
-  { key: 'pendantDetails', label: 'Pendant Details', placeholder: 'e.g., Gold-plated Om pendant' },
-  {
-    key: 'additionalDetails',
-    label: 'Additional Details',
-    placeholder: 'Any additional details about the mala...',
-    type: 'textarea',
-  },
-];
-
-const CATEGORY_SPEC_FIELDS: Record<string, SpecFieldConfig[]> = {
-  malas: MALAS_SPEC_FIELDS,
-  malai: MALAS_SPEC_FIELDS,
-  rings: [
-    { key: 'goldPurity', label: 'Gold Purity', placeholder: 'e.g., 22K (916 BIS)' },
-    { key: 'weight', label: 'Weight', placeholder: 'e.g., 8.2 grams' },
-    { key: 'ringSize', label: 'Ring Size', placeholder: 'e.g., Size 14' },
-  ],
-  chains: [
-    { key: 'goldPurity', label: 'Gold Purity', placeholder: 'e.g., 22K (916 BIS)' },
-    { key: 'weight', label: 'Weight', placeholder: 'e.g., 16.5 grams' },
-    { key: 'chainLength', label: 'Chain Length', placeholder: 'e.g., 22 inches' },
-  ],
-  bangles: [
-    { key: 'materialPurity', label: 'Material/Purity', placeholder: 'e.g., 22K Yellow Gold' },
-    { key: 'weight', label: 'Weight', placeholder: 'e.g., 24.2 grams' },
-    { key: 'bangleSize', label: 'Bangle Size', placeholder: 'e.g., 2.6' },
-  ],
-  earrings: [
-    { key: 'silverPurity', label: 'Purity', placeholder: 'e.g., 925 Sterling Silver' },
-    { key: 'weight', label: 'Weight', placeholder: 'e.g., 28.4 grams' },
-    { key: 'dimensions', label: 'Dimensions', placeholder: 'e.g., 6.5 cm drop' },
-  ],
-  necklaces: DEFAULT_SPEC_FIELDS,
-  bracelets: DEFAULT_SPEC_FIELDS,
-};
-
-const MATERIALS: ProductMaterial[] = ['Gold', 'Silver', 'Spadika'];
 const MAX_PRODUCT_IMAGES = 5;
 
 export const AddProductModal: React.FC<AddProductModalProps> = ({
@@ -235,22 +140,13 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     );
     const specKey = matchedCategory?.slug ?? editingProduct.categoryId;
     const fields = CATEGORY_SPEC_FIELDS[specKey] ?? DEFAULT_SPEC_FIELDS;
-    const nextSpecValues: Record<string, string> = {};
-    for (const field of fields) {
-      const val =
-        editingProduct.specifications[field.label] ??
-        (field.key === 'malaLength'
-          ? editingProduct.specifications['Length']
-          : field.key === 'metalType'
-          ? editingProduct.specifications['Metal Component']
-          : field.key === 'weight'
-          ? editingProduct.specifications['Weight']
-          : undefined);
-      if (val) {
-        nextSpecValues[field.key] = val;
-      }
-    }
-    setSpecValues(nextSpecValues);
+    setSpecValues(
+      hydrateSpecValues(
+        fields,
+        editingProduct.specifications,
+        editingProduct.material
+      )
+    );
   }, [isOpen, editingProduct, categoryOptions]);
 
   useEffect(() => {
@@ -375,17 +271,13 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       CATEGORY_SPEC_FIELDS[selectedCategoryObj.slug]) ||
     DEFAULT_SPEC_FIELDS;
 
-  const isSpecFieldVisible = (fieldKey: string): boolean => {
-    if (!isMalaiCategory) return true;
-    const metalType = specValues.metalType ?? '';
-    if (fieldKey === 'goldPurity' || fieldKey === 'goldWeight') {
-      return metalType === 'Gold' || metalType === 'Gold + Silver';
-    }
-    if (fieldKey === 'silverPurity' || fieldKey === 'silverWeight') {
-      return metalType === 'Silver' || metalType === 'Gold + Silver';
-    }
-    return true;
-  };
+  const isSpecFieldVisible = (fieldKey: string): boolean =>
+    checkSpecFieldVisible(
+      fieldKey,
+      isMalaiCategory,
+      material,
+      specValues.metalType ?? ''
+    );
 
   if (!isOpen) return null;
 
@@ -498,91 +390,24 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   };
 
   const validate = (): boolean => {
-    const nextErrors: FormErrors = {};
-
-    if (!name.trim()) {
-      nextErrors.name = 'Product name is required.';
-    }
-
-    if (!category) {
-      nextErrors.category = 'Category is required.';
-    }
-
-    if (!isMalaiCategory && !material) {
-      nextErrors.material = 'Material is required.';
-    }
-
-    const isEditing = Boolean(editingProduct);
-    const trimmedMrp = mrp.trim();
-    const shouldValidateMrp =
-      !isEditing || trimmedMrp !== '';
-    const parsedMrp = Number(trimmedMrp);
-    const isMrpValid =
-      Boolean(trimmedMrp) && !Number.isNaN(parsedMrp) && parsedMrp > 0;
-
-    if (shouldValidateMrp && !isMrpValid) {
-      nextErrors.mrp = 'MRP must be a valid positive number.';
-    }
-
-    const parsedPrice = Number(price);
-    const isPriceValid =
-      Boolean(price.trim()) && !Number.isNaN(parsedPrice) && parsedPrice > 0;
-    if (!isPriceValid) {
-      nextErrors.price = 'Selling Price must be a valid positive number.';
-    }
-
-    if (shouldValidateMrp && isMrpValid && isPriceValid && parsedMrp < parsedPrice) {
-      nextErrors.mrp = 'MRP must be greater than or equal to Selling Price.';
-    }
-
-    const specErrors: Record<string, string> = {};
-    for (const field of currentSpecFields) {
-      if (field.type !== 'number' || !isSpecFieldVisible(field.key)) continue;
-      const trimmed = (specValues[field.key] ?? '').trim();
-      if (!trimmed) continue;
-      const parsed = Number(trimmed);
-      if (Number.isNaN(parsed) || !Number.isFinite(parsed) || parsed < 0) {
-        specErrors[field.key] = `${field.label} must be a non-negative number.`;
-      }
-    }
-    if (Object.keys(specErrors).length > 0) {
-      nextErrors.specs = specErrors;
-    }
-
-    if (fulfilmentType === 'Ready to Ship') {
-      const trimmedStock = stockQuantity.trim();
-      const parsedStock = Number(trimmedStock);
-      if (
-        !trimmedStock ||
-        Number.isNaN(parsedStock) ||
-        !Number.isInteger(parsedStock) ||
-        parsedStock < 0
-      ) {
-        nextErrors.stockQuantity =
-          'Stock quantity must be a non-negative whole number.';
-      }
-    } else {
-      const trimmedProdTime = productionTime.trim();
-      const parsedProdTime = Number(trimmedProdTime);
-      if (
-        !trimmedProdTime ||
-        Number.isNaN(parsedProdTime) ||
-        !Number.isInteger(parsedProdTime) ||
-        parsedProdTime <= 0
-      ) {
-        nextErrors.productionTime =
-          'Production time must be a positive whole number of days.';
-      }
-    }
-
-    if (customisationAvailable && !customisationDetails.trim()) {
-      nextErrors.customisationDetails =
-        'Customisation details are required when customisation is available.';
-    }
-
-    if (imagePreviews.length === 0) {
-      nextErrors.image = 'At least one product image is required.';
-    }
+    const nextErrors = validateProductForm({
+      name,
+      category,
+      isMalaiCategory,
+      material,
+      isEditing: Boolean(editingProduct),
+      mrp,
+      price,
+      currentSpecFields,
+      isSpecFieldVisible,
+      specValues,
+      fulfilmentType,
+      stockQuantity,
+      productionTime,
+      customisationAvailable,
+      customisationDetails,
+      imagePreviewsCount: imagePreviews.length,
+    });
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -593,31 +418,13 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     if (isSubmitting) return;
     if (!validate()) return;
 
-    const cleanedSpecs: Record<string, string> = {};
-    if (editingProduct?.specifications) {
-      const handledLabels = new Set(currentSpecFields.map((f) => f.label));
-      if (currentSpecFields.some((f) => f.key === 'malaLength')) {
-        handledLabels.add('Length');
-      }
-      if (currentSpecFields.some((f) => f.key === 'metalType')) {
-        handledLabels.add('Metal Component');
-      }
-      if (currentSpecFields.some((f) => f.key === 'weight')) {
-        handledLabels.add('Weight');
-      }
-      for (const [k, v] of Object.entries(editingProduct.specifications)) {
-        if (!handledLabels.has(k) && v && v.trim()) {
-          cleanedSpecs[k] = v.trim();
-        }
-      }
-    }
-    for (const field of currentSpecFields) {
-      if (!isSpecFieldVisible(field.key)) continue;
-      const val = (specValues[field.key] ?? '').trim();
-      if (val) {
-        cleanedSpecs[field.label] = val;
-      }
-    }
+    const cleanedSpecs = buildCleanedSpecifications({
+      currentSpecFields,
+      specValues,
+      isMalaiCategory,
+      material,
+      existingSpecifications: editingProduct?.specifications,
+    });
 
     if (editingProduct && onUpdateProduct) {
       if (existingImages.length + imageFiles.length === 0) {
@@ -1011,6 +818,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                     }}
                     className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
                   >
+                    {material && !MATERIALS.includes(material) && (
+                      <option value={material}>{material} (Legacy)</option>
+                    )}
                     {MATERIALS.map((mat) => (
                       <option key={mat} value={mat}>
                         {mat}
@@ -1025,72 +835,13 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 </div>
               )}
 
-              {currentSpecFields
-                .filter((field) => isSpecFieldVisible(field.key))
-                .map((field) => (
-                <div
-                  key={field.key}
-                  className={field.type === 'textarea' ? 'sm:col-span-2' : undefined}
-                >
-                  <label className="block text-xs font-medium text-text-main mb-1.5">
-                    {field.label}{' '}
-                    <span className="text-text-secondary">(optional)</span>
-                  </label>
-                  {field.type === 'select' ? (
-                    <select
-                      value={specValues[field.key] ?? ''}
-                      onChange={(e) => handleSpecChange(field.key, e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
-                    >
-                      <option value="">{field.placeholder}</option>
-                      {specValues[field.key] &&
-                        !field.options?.includes(specValues[field.key]) && (
-                          <option value={specValues[field.key]}>
-                            {specValues[field.key]} (Legacy)
-                          </option>
-                        )}
-                      {field.options?.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  ) : field.type === 'textarea' ? (
-                    <textarea
-                      rows={3}
-                      value={specValues[field.key] ?? ''}
-                      onChange={(e) => handleSpecChange(field.key, e.target.value)}
-                      placeholder={field.placeholder}
-                      className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors resize-y"
-                    />
-                  ) : field.type === 'number' ? (
-                    <>
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        value={specValues[field.key] ?? ''}
-                        onChange={(e) => handleSpecChange(field.key, e.target.value)}
-                        placeholder={field.placeholder}
-                        className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
-                      />
-                      {errors.specs?.[field.key] && (
-                        <p className="text-[11px] text-red-500 mt-1">
-                          {errors.specs[field.key]}
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <input
-                      type="text"
-                      value={specValues[field.key] ?? ''}
-                      onChange={(e) => handleSpecChange(field.key, e.target.value)}
-                      placeholder={field.placeholder}
-                      className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
-                    />
-                  )}
-                </div>
-              ))}
+              <ProductSpecsSection
+                fields={currentSpecFields}
+                specValues={specValues}
+                specErrors={errors.specs}
+                isSpecFieldVisible={isSpecFieldVisible}
+                onSpecChange={handleSpecChange}
+              />
             </div>
           </div>
 
@@ -1244,79 +995,14 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
           </div>
 
           {/* 5. Images */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-2">
-              <h3 className="text-xs uppercase tracking-wider font-semibold text-text-secondary">
-                Images <span className="text-red-500">*</span>
-              </h3>
-              <span className="text-[11px] text-text-secondary">
-                {imagePreviews.length} / {MAX_PRODUCT_IMAGES} uploaded
-              </span>
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleImageUpload}
-              disabled={imagePreviews.length >= MAX_PRODUCT_IMAGES}
-              className="hidden"
-            />
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={imagePreviews.length >= MAX_PRODUCT_IMAGES}
-              className="w-full py-5 px-4 rounded-md border border-dashed border-border bg-bg/50 hover:border-primary/60 flex flex-col items-center justify-center gap-2 text-text-secondary hover:text-text-main transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Upload className="w-5 h-5" />
-              <span className="text-xs font-medium">
-                {imagePreviews.length >= MAX_PRODUCT_IMAGES
-                  ? `Maximum of ${MAX_PRODUCT_IMAGES} images reached`
-                  : 'Click to upload product images (1–5)'}
-              </span>
-              <span className="text-[11px] text-text-secondary/70">
-                PNG, JPG, WebP, or AVIF &middot; First image is Primary
-              </span>
-            </button>
-
-            {imagePreviews.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                {imagePreviews.map((previewUrl, index) => (
-                  <div
-                    key={`${previewUrl}-${index}`}
-                    className="relative rounded-md border border-border overflow-hidden bg-bg aspect-square"
-                  >
-                    <img
-                      src={previewUrl}
-                      alt={
-                        index === 0
-                          ? 'Primary product image'
-                          : `Product image ${index + 1}`
-                      }
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-medium">
-                      {index === 0 ? 'Primary' : `Image ${index + 1}`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveImage(index)}
-                      aria-label={`Remove ${index === 0 ? 'Primary' : `Image ${index + 1}`}`}
-                      className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/60 text-white hover:bg-red-600 transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {errors.image && (
-              <p className="text-[11px] text-red-500 mt-1">{errors.image}</p>
-            )}
-          </div>
+          <ProductImagesSection
+            imagePreviews={imagePreviews}
+            maxImages={MAX_PRODUCT_IMAGES}
+            fileInputRef={fileInputRef}
+            error={errors.image}
+            onImageUpload={handleImageUpload}
+            onRemoveImage={handleRemoveImage}
+          />
 
           {/* 6. Visibility & Description */}
           <div className="space-y-4">

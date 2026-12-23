@@ -34,6 +34,7 @@ interface FormErrors {
   customisationDetails?: string;
   image?: string;
   secondaryImage?: string;
+  specs?: Record<string, string>;
 }
 
 type CategoryOption = Exclude<ProductCategory, 'All Jewellery'>;
@@ -42,7 +43,7 @@ interface SpecFieldConfig {
   key: string;
   label: string;
   placeholder: string;
-  type?: 'text' | 'select' | 'textarea';
+  type?: 'text' | 'select' | 'textarea' | 'number';
   options?: string[];
 }
 
@@ -61,16 +62,42 @@ const MALAS_SPEC_FIELDS: SpecFieldConfig[] = [
     options: ['Spadika', 'Karungali', 'Rudraksha', 'Sandalwood', 'Other'],
   },
   {
-    key: 'metalComponent',
-    label: 'Metal Component',
-    placeholder: 'Select metal component',
+    key: 'metalType',
+    label: 'Metal Type',
+    placeholder: 'Select metal type',
     type: 'select',
-    options: ['None', 'Gold-plated', 'Silver', 'Other'],
+    options: ['None', 'Gold', 'Silver', 'Gold + Silver', 'Other'],
+  },
+  {
+    key: 'goldPurity',
+    label: 'Gold Purity',
+    placeholder: 'Select gold purity',
+    type: 'select',
+    options: ['9K (375)', '14K (585)', '18K (750)', '20K (833)', '22K (916)', '23K (958)', '24K (995)'],
+  },
+  {
+    key: 'goldWeight',
+    label: 'Gold Weight (grams)',
+    placeholder: 'e.g., 5.2',
+    type: 'number',
+  },
+  {
+    key: 'silverPurity',
+    label: 'Silver Purity',
+    placeholder: 'Select silver purity',
+    type: 'select',
+    options: ['800', '835', '900', '925', '958', '970', '990', '999'],
+  },
+  {
+    key: 'silverWeight',
+    label: 'Silver Weight (grams)',
+    placeholder: 'e.g., 12.5',
+    type: 'number',
   },
   { key: 'beadSize', label: 'Bead Size', placeholder: 'e.g., 8mm' },
   { key: 'beadCount', label: 'Bead Count', placeholder: 'e.g., 108 beads' },
   { key: 'malaLength', label: 'Mala Length', placeholder: 'e.g., 42 inches' },
-  { key: 'weight', label: 'Weight', placeholder: 'e.g., 35.0 grams' },
+  { key: 'weight', label: 'Total Weight (grams)', placeholder: 'e.g., 35.0', type: 'number' },
   { key: 'pendantDetails', label: 'Pendant Details', placeholder: 'e.g., Gold-plated Om pendant' },
   {
     key: 'additionalDetails',
@@ -136,6 +163,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [stockQuantity, setStockQuantity] = useState('');
   const [productionTime, setProductionTime] = useState('');
   const [customisationAvailable, setCustomisationAvailable] = useState(false);
+  const [isNew, setIsNew] = useState(false);
+  const [isFeatured, setIsFeatured] = useState(false);
   const [customisationDetails, setCustomisationDetails] = useState('');
   const [status, setStatus] = useState<ProductStatus>('Draft');
   const [existingImages, setExistingImages] = useState<ProductImage[]>([]);
@@ -210,7 +239,13 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     for (const field of fields) {
       const val =
         editingProduct.specifications[field.label] ??
-        (field.key === 'malaLength' ? editingProduct.specifications['Length'] : undefined);
+        (field.key === 'malaLength'
+          ? editingProduct.specifications['Length']
+          : field.key === 'metalType'
+          ? editingProduct.specifications['Metal Component']
+          : field.key === 'weight'
+          ? editingProduct.specifications['Weight']
+          : undefined);
       if (val) {
         nextSpecValues[field.key] = val;
       }
@@ -238,7 +273,13 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
           for (const field of fields) {
             const val =
               editingProduct.specifications[field.label] ??
-              (field.key === 'malaLength' ? editingProduct.specifications['Length'] : undefined);
+              (field.key === 'malaLength'
+                ? editingProduct.specifications['Length']
+                : field.key === 'metalType'
+                ? editingProduct.specifications['Metal Component']
+                : field.key === 'weight'
+                ? editingProduct.specifications['Weight']
+                : undefined);
             if (val) {
               nextSpecValues[field.key] = val;
             }
@@ -258,6 +299,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             : ''
         );
         setCustomisationAvailable(editingProduct.customisationAvailable);
+        setIsNew(Boolean(editingProduct.isNew));
+        setIsFeatured(Boolean(editingProduct.isFeatured));
         setCustomisationDetails(editingProduct.customisationDetails ?? '');
         setStatus(editingProduct.status);
         const initialExistingImages = editingProduct.images ?? [];
@@ -291,6 +334,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setStockQuantity('');
         setProductionTime('');
         setCustomisationAvailable(false);
+        setIsNew(false);
+        setIsFeatured(false);
         setCustomisationDetails('');
         setStatus('Draft');
         setExistingImages([]);
@@ -322,12 +367,25 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     [categoryOptions, category]
   );
 
-  const isMalaiCategory = selectedCategoryObj?.slug === 'malai';
+  const isMalaiCategory =
+    selectedCategoryObj?.slug === 'malai' || selectedCategoryObj?.slug === 'malas';
 
   const currentSpecFields =
     (selectedCategoryObj?.slug &&
       CATEGORY_SPEC_FIELDS[selectedCategoryObj.slug]) ||
     DEFAULT_SPEC_FIELDS;
+
+  const isSpecFieldVisible = (fieldKey: string): boolean => {
+    if (!isMalaiCategory) return true;
+    const metalType = specValues.metalType ?? '';
+    if (fieldKey === 'goldPurity' || fieldKey === 'goldWeight') {
+      return metalType === 'Gold' || metalType === 'Gold + Silver';
+    }
+    if (fieldKey === 'silverPurity' || fieldKey === 'silverWeight') {
+      return metalType === 'Silver' || metalType === 'Gold + Silver';
+    }
+    return true;
+  };
 
   if (!isOpen) return null;
 
@@ -341,6 +399,17 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
   const handleSpecChange = (key: string, value: string) => {
     setSpecValues((prev) => ({ ...prev, [key]: value }));
+    if (errors.specs?.[key]) {
+      setErrors((prev) => {
+        if (!prev.specs) return prev;
+        const nextSpecs = { ...prev.specs };
+        delete nextSpecs[key];
+        return {
+          ...prev,
+          specs: Object.keys(nextSpecs).length > 0 ? nextSpecs : undefined,
+        };
+      });
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -466,6 +535,20 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       nextErrors.mrp = 'MRP must be greater than or equal to Selling Price.';
     }
 
+    const specErrors: Record<string, string> = {};
+    for (const field of currentSpecFields) {
+      if (field.type !== 'number' || !isSpecFieldVisible(field.key)) continue;
+      const trimmed = (specValues[field.key] ?? '').trim();
+      if (!trimmed) continue;
+      const parsed = Number(trimmed);
+      if (Number.isNaN(parsed) || !Number.isFinite(parsed) || parsed < 0) {
+        specErrors[field.key] = `${field.label} must be a non-negative number.`;
+      }
+    }
+    if (Object.keys(specErrors).length > 0) {
+      nextErrors.specs = specErrors;
+    }
+
     if (fulfilmentType === 'Ready to Ship') {
       const trimmedStock = stockQuantity.trim();
       const parsedStock = Number(trimmedStock);
@@ -516,6 +599,12 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       if (currentSpecFields.some((f) => f.key === 'malaLength')) {
         handledLabels.add('Length');
       }
+      if (currentSpecFields.some((f) => f.key === 'metalType')) {
+        handledLabels.add('Metal Component');
+      }
+      if (currentSpecFields.some((f) => f.key === 'weight')) {
+        handledLabels.add('Weight');
+      }
       for (const [k, v] of Object.entries(editingProduct.specifications)) {
         if (!handledLabels.has(k) && v && v.trim()) {
           cleanedSpecs[k] = v.trim();
@@ -523,6 +612,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       }
     }
     for (const field of currentSpecFields) {
+      if (!isSpecFieldVisible(field.key)) continue;
       const val = (specValues[field.key] ?? '').trim();
       if (val) {
         cleanedSpecs[field.label] = val;
@@ -560,6 +650,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         formData.append('productionTime', String(Number(productionTime.trim())));
       }
       formData.append('customisationAvailable', String(customisationAvailable));
+      formData.append('isNew', String(isNew));
+      formData.append('isFeatured', String(isFeatured));
       if (customisationAvailable && customisationDetails.trim()) {
         formData.append('customisationDetails', customisationDetails.trim());
       }
@@ -933,7 +1025,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 </div>
               )}
 
-              {currentSpecFields.map((field) => (
+              {currentSpecFields
+                .filter((field) => isSpecFieldVisible(field.key))
+                .map((field) => (
                 <div
                   key={field.key}
                   className={field.type === 'textarea' ? 'sm:col-span-2' : undefined}
@@ -949,6 +1043,12 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                       className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main focus:outline-none focus:border-primary transition-colors"
                     >
                       <option value="">{field.placeholder}</option>
+                      {specValues[field.key] &&
+                        !field.options?.includes(specValues[field.key]) && (
+                          <option value={specValues[field.key]}>
+                            {specValues[field.key]} (Legacy)
+                          </option>
+                        )}
                       {field.options?.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt}
@@ -963,6 +1063,23 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                       placeholder={field.placeholder}
                       className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors resize-y"
                     />
+                  ) : field.type === 'number' ? (
+                    <>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={specValues[field.key] ?? ''}
+                        onChange={(e) => handleSpecChange(field.key, e.target.value)}
+                        placeholder={field.placeholder}
+                        className="w-full px-3 py-2 text-xs bg-bg border border-border rounded-md text-text-main placeholder:text-text-secondary/60 focus:outline-none focus:border-primary transition-colors"
+                      />
+                      {errors.specs?.[field.key] && (
+                        <p className="text-[11px] text-red-500 mt-1">
+                          {errors.specs[field.key]}
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <input
                       type="text"
@@ -1072,6 +1189,28 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                   <option value="no">No</option>
                   <option value="yes">Yes</option>
                 </select>
+              </div>
+
+              <div className="sm:col-span-2 flex flex-wrap items-center gap-6 pt-1">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-text-main cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isNew}
+                    onChange={(e) => setIsNew(e.target.checked)}
+                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
+                  />
+                  <span>New Arrival</span>
+                </label>
+
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-text-main cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isFeatured}
+                    onChange={(e) => setIsFeatured(e.target.checked)}
+                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
+                  />
+                  <span>Featured</span>
+                </label>
               </div>
 
               {customisationAvailable && (

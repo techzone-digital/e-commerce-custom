@@ -17,11 +17,13 @@ import {
   Truck,
   Clock,
   Settings2,
+  Edit2,
 } from 'lucide-react';
 import { productService } from '../services/product.service';
 import { categoryService } from '../../categories/services/category.service';
-import { ApiProduct, BackendProductStatus } from '../types/product.types';
+import { ApiProduct, BackendProductStatus, Product } from '../types/product.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
+import { AddProductModal } from './AddProductModal';
 
 const formatPrice = (amount: number): string =>
   `₹${amount.toLocaleString('en-IN')}`;
@@ -60,6 +62,8 @@ export const ProductDetailsPage: React.FC = () => {
 
   const [product, setProduct] = useState<ApiProduct | null>(null);
   const [categoryName, setCategoryName] = useState<string>('');
+  const [categorySlug, setCategorySlug] = useState<string>('');
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [brokenImages, setBrokenImages] = useState<Set<number>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
@@ -98,11 +102,14 @@ export const ProductDetailsPage: React.FC = () => {
           const catRes = await categoryService.getCategoryById(fetched.categoryId);
           if (catRes.success && catRes.data?.category) {
             setCategoryName(catRes.data.category.name);
+            setCategorySlug(catRes.data.category.slug || '');
           } else {
             setCategoryName(fetched.categoryId);
+            setCategorySlug('');
           }
         } catch {
           setCategoryName(fetched.categoryId);
+          setCategorySlug('');
         }
       } else {
         setNotFound(true);
@@ -246,6 +253,14 @@ export const ProductDetailsPage: React.FC = () => {
               </span>
             )}
             {renderStatusBadge(product.status)}
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary text-surface rounded-md hover:opacity-90 transition-opacity"
+            >
+              <Edit2 className="w-3.5 h-3.5" />
+              <span>Edit Product</span>
+            </button>
           </div>
         </div>
       </div>
@@ -377,17 +392,19 @@ export const ProductDetailsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-bg border border-border flex items-center justify-center text-primary shrink-0">
-                <Gem className="w-4 h-4" />
+            {categorySlug !== 'malai' && categorySlug !== 'malas' && Boolean(product.material) && (
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-full bg-bg border border-border flex items-center justify-center text-primary shrink-0">
+                  <Gem className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] uppercase tracking-wider text-text-secondary block">
+                    Material
+                  </span>
+                  <span className="text-text-main font-medium">{product.material}</span>
+                </div>
               </div>
-              <div className="min-w-0">
-                <span className="text-[11px] uppercase tracking-wider text-text-secondary block">
-                  Material
-                </span>
-                <span className="text-text-main font-medium">{product.material}</span>
-              </div>
-            </div>
+            )}
 
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-full bg-bg border border-border flex items-center justify-center text-primary shrink-0">
@@ -588,6 +605,46 @@ export const ProductDetailsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <AddProductModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        onAddProduct={() => {}}
+        onUpdateProduct={() => {
+          setIsEditModalOpen(false);
+          void fetchProduct();
+        }}
+        existingProducts={[]}
+        editingProduct={
+          {
+            id: product.id,
+            name: product.name,
+            sku: product.sku,
+            categoryId: product.categoryId,
+            material: product.material ?? 'Gold',
+            price: product.price,
+            mrp: product.mrp,
+            image: product.images?.[0]?.url ?? '',
+            secondaryImage: product.images?.[1]?.url,
+            images: product.images,
+            fulfilmentType: product.fulfilmentType,
+            stockQuantity: product.stockQuantity,
+            productionTime: product.productionTime,
+            customisationAvailable: product.customisationAvailable,
+            customisationDetails: product.customisationDetails ?? null,
+            status:
+              product.status === 'active'
+                ? 'Active'
+                : product.status === 'inactive'
+                ? 'Inactive'
+                : 'Draft',
+            description: product.description,
+            specifications: product.specifications,
+            isNew: product.isNew,
+            isFeatured: product.isFeatured,
+          } satisfies Product
+        }
+      />
     </div>
   );
 };

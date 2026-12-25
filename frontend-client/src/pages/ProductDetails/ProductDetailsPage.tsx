@@ -107,6 +107,17 @@ export const ProductDetailsPage: React.FC = () => {
       )
     : [];
 
+  const formattedCreatedAt = React.useMemo(() => {
+    if (!product?.createdAt) return null;
+    const date = new Date(product.createdAt);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }, [product?.createdAt]);
+
   if (isLoading) {
     return (
       <div className="bg-bg text-text-main min-h-screen py-10 md:py-14">
@@ -493,7 +504,7 @@ export const ProductDetailsPage: React.FC = () => {
               </section>
             )}
 
-            {specEntries.length > 0 && (
+            {(specEntries.length > 0 || formattedCreatedAt) && (
               <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm">
                 <div className="flex items-center gap-2.5 mb-4">
                   <span className="w-0.5 h-5 bg-primary rounded-full" />
@@ -512,6 +523,16 @@ export const ProductDetailsPage: React.FC = () => {
                       </dd>
                     </div>
                   ))}
+                  {formattedCreatedAt && (
+                    <div className="flex items-baseline gap-2">
+                      <dt className="text-text-secondary capitalize min-w-[110px]">
+                        Created At
+                      </dt>
+                      <dd className="text-text-main font-medium">
+                        : {formattedCreatedAt}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
               </section>
             )}

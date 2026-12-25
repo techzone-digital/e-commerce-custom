@@ -36,6 +36,7 @@ interface BackendProduct {
   isNew?: boolean;
   isFeatured?: boolean;
   specifications?: Record<string, string>;
+  createdAt?: string;
 }
 
 interface GetProductsApiResponse {
@@ -91,6 +92,7 @@ const mapBackendProduct = (item: BackendProduct): Product => ({
   isFeatured: Boolean(item.isFeatured),
   description: item.description,
   specifications: item.specifications,
+  createdAt: item.createdAt,
 });
 
 export const productService = {

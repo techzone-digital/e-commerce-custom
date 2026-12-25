@@ -45,6 +45,7 @@ export interface Product {
   rating?: number;
   description?: string;
   specifications?: Record<string, string>;
+  createdAt?: string;
   details?: {
     metalPurity?: string;
     weightApprox?: string;

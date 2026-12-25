@@ -65,7 +65,19 @@ const mapApiProductToUi = (
   isFeatured: apiProduct.isFeatured,
   description: apiProduct.description,
   specifications: apiProduct.specifications,
+  createdAt: apiProduct.createdAt,
 });
+
+const formatCreatedAt = (dateStr?: string): string => {
+  if (!dateStr) return '—';
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
 
 export const ProductManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -520,13 +532,14 @@ export const ProductManagementPage: React.FC = () => {
                 <th className="py-3.5 px-4 font-semibold">Fulfilment</th>
                 <th className="py-3.5 px-4 font-semibold">Stock</th>
                 <th className="py-3.5 px-4 font-semibold">Status</th>
+                <th className="py-3.5 px-4 font-semibold">Created At</th>
                 <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-xs">
               {filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 px-4 text-center">
+                  <td colSpan={9} className="py-12 px-4 text-center">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Package className="w-8 h-8 text-text-secondary/50" />
                       <p className="text-sm font-medium text-text-main">
@@ -599,6 +612,9 @@ export const ProductManagementPage: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       {renderStatusBadge(product.status)}
+                    </td>
+                    <td className="py-3.5 px-4 text-xs text-text-secondary whitespace-nowrap">
+                      {formatCreatedAt(product.createdAt)}
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">

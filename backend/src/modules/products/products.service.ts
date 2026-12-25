@@ -199,6 +199,15 @@ export const createProduct = async (
       specifications: data.specifications ?? {},
     });
 
+    const createdAt = createdProduct.updatedAt ?? new Date();
+    const createdAtUpdate = await Product.collection.updateOne(
+      { _id: createdProduct._id },
+      { $set: { createdAt } }
+    );
+    if (createdAtUpdate.matchedCount !== 1) {
+      throw new AppError('Failed to persist product creation timestamp.', 500);
+    }
+
     const updatedCategory = await Category.findByIdAndUpdate(
       category._id,
       { $inc: { productCount: 1 } },
@@ -208,7 +217,10 @@ export const createProduct = async (
       throw new AppError('Failed to update category product count.', 500);
     }
 
-    return toProductResponse(createdProduct);
+    return {
+      ...toProductResponse(createdProduct),
+      createdAt,
+    };
   } catch (dbError) {
     let productRollbackFailed = false;
 

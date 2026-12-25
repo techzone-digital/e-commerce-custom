@@ -510,6 +510,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             isFeatured: updated.isFeatured,
             description: updated.description,
             specifications: updated.specifications,
+            createdAt: updated.createdAt ?? editingProduct.createdAt,
           };
           onUpdateProduct(updatedUiProduct);
           onClose();
@@ -602,6 +603,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
           isFeatured: created.isFeatured,
           description: created.description,
           specifications: created.specifications,
+          createdAt: created.createdAt,
         };
         onAddProduct(createdUiProduct);
         onClose();

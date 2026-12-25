@@ -29,7 +29,7 @@ interface ProductFiltersProps {
   productCountPerCategory?: Record<string, number>;
 }
 
-const ALL_MATERIALS: ProductMaterial[] = ['Gold', 'Silver', 'Spadika'];
+const ALL_MATERIALS: ProductMaterial[] = ['Gold', 'Silver'];
 const ALL_FULFILMENT_TYPES: { value: FulfilmentType; label: string }[] = [
   { value: 'Ready to Ship', label: 'Ready to Ship' },
   { value: 'Made to Order', label: 'Made to Order' },

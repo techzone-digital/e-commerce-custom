@@ -8,6 +8,7 @@ import { HomePage } from '../pages/Home';
 import { ShopPage } from '../pages/Shop';
 import { ProductDetailsPage } from '../pages/ProductDetails';
 import { CartPage } from '../pages/Cart/CartPage';
+import { AccountPage } from '../pages/Account/AccountPage';
 import { NotFoundPage } from '../pages/NotFound/NotFoundPage';
 import { ProtectedRoute } from './ProtectedRoute';
 
@@ -53,10 +54,7 @@ export const router = createBrowserRouter([
             path: 'account',
             element: (
               <ProtectedRoute allowedRoles={['customer']}>
-                <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-                  <h1 className="font-serif text-3xl mb-4 italic">My Account</h1>
-                  <p className="text-sm text-text-secondary">Your account details and preferences.</p>
-                </div>
+                <AccountPage />
               </ProtectedRoute>
             ),
           },

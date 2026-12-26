@@ -23,6 +23,11 @@ export const API_ENDPOINTS = {
     BASE: '/cart',
     MERGE: '/cart/merge',
   },
+  ADDRESSES: {
+    BASE: '/addresses',
+    DETAILS: (id: string) => `/addresses/${id}`,
+    SET_DEFAULT: (id: string) => `/addresses/${id}/default`,
+  },
   WISHLIST: {
     BASE: '/wishlist',
   },

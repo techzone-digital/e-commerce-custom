@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Heart, Eye, ShoppingBag, Loader2 } from 'lucide-react';
 import { Product } from '../types/product.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { addToCart } from '@/features/cart/slices/cartSlice';
+import { addGuestCartItem, addToCart } from '@/features/cart/slices/cartSlice';
 
 export interface ProductCardProps {
   product: Product;
@@ -19,8 +19,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onToggleWishlist,
   isWishlisted: externalWishlisted,
 }) => {
-  const navigate = useNavigate();
-  const location = useLocation();
   const dispatch = useAppDispatch();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
   const { isUpdating: isCartUpdating } = useAppSelector((state) => state.cart);
@@ -42,11 +40,29 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     e.preventDefault();
     e.stopPropagation();
     if (isUnavailable || isCartUpdating) return;
+    setCartFeedback(null);
     if (!isAuthenticated) {
-      navigate('/login', { state: { from: location.pathname } });
+      dispatch(
+        addGuestCartItem({
+          product: {
+            id: product.id,
+            name: product.name,
+            slug: product.slug ?? '',
+            sku: product.sku,
+            price: product.price,
+            mrp: product.mrp,
+            images: (product.images ?? []).map((url) => ({ url, publicId: '' })),
+            fulfilmentType: product.fulfilmentType,
+            stockQuantity: product.stockQuantity,
+            productionTime: product.productionTime,
+            status: product.status,
+          },
+          quantity: 1,
+        })
+      );
+      setCartFeedback({ type: 'success', message: 'Added to bag' });
       return;
     }
-    setCartFeedback(null);
     try {
       await dispatch(addToCart({ productId: product.id, quantity: 1 })).unwrap();
       setCartFeedback({ type: 'success', message: 'Added to bag' });

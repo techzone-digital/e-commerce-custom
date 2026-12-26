@@ -43,11 +43,41 @@ export interface UpdateCartItemPayload {
   quantity: number;
 }
 
+export type GuestCartItem = CartItem;
+
+export interface AddGuestCartItemPayload {
+  product: CartProduct;
+  quantity?: number;
+}
+
+export interface MergeCartItemPayload {
+  productId: string;
+  quantity: number;
+}
+
+export interface MergeCartPayload {
+  mergeId: string;
+  items: MergeCartItemPayload[];
+}
+
+export interface MergeCartWarning {
+  productId: string;
+  reason: string;
+}
+
+export interface MergeCartResponseData {
+  cart: Cart;
+  warnings: MergeCartWarning[];
+}
+
 export interface CartState {
   cart: Cart | null;
   items: CartItem[];
+  guestItems: GuestCartItem[];
   isLoading: boolean;
   isUpdating: boolean;
+  isMerging: boolean;
+  mergeWarnings: MergeCartWarning[];
   error: string | null;
 }
 

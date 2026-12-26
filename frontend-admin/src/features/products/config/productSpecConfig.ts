@@ -30,6 +30,14 @@ export const SILVER_PURITY_FIELD: SpecFieldConfig = {
   options: ['800', '835', '900', '925', '958', '970', '990', '999'],
 };
 
+const CLASP_TYPE_FIELD: SpecFieldConfig = {
+  key: 'claspType',
+  label: 'Clasp Type',
+  placeholder: 'Select clasp type',
+  type: 'select',
+  options: ['Hook', 'Lobster Clasp', 'Spring Ring', 'S-Hook', 'Adjustable Dori', 'Other'],
+};
+
 export const MALAS_SPEC_FIELDS: SpecFieldConfig[] = [
   {
     key: 'beadType',
@@ -89,9 +97,11 @@ export const CATEGORY_SPEC_FIELDS: Record<string, SpecFieldConfig[]> = {
     },
   ],
   chains: [
-    { key: 'goldPurity', label: 'Gold Purity', placeholder: 'e.g., 22K (916 BIS)' },
+    GOLD_PURITY_FIELD,
+    SILVER_PURITY_FIELD,
     { key: 'weight', label: 'Weight', placeholder: 'e.g., 16.5 grams' },
     { key: 'chainLength', label: 'Chain Length', placeholder: 'e.g., 22 inches' },
+    CLASP_TYPE_FIELD,
   ],
   bangles: [
     GOLD_PURITY_FIELD,
@@ -124,13 +134,7 @@ export const CATEGORY_SPEC_FIELDS: Record<string, SpecFieldConfig[]> = {
     SILVER_PURITY_FIELD,
     { key: 'weight', label: 'Weight', placeholder: 'e.g., 15.0 grams' },
     { key: 'necklaceLength', label: 'Necklace Length', placeholder: 'e.g., 18 inches' },
-    {
-      key: 'claspType',
-      label: 'Clasp Type',
-      placeholder: 'Select clasp type',
-      type: 'select',
-      options: ['Hook', 'Lobster Clasp', 'Spring Ring', 'S-Hook', 'Adjustable Dori', 'Other'],
-    },
+    CLASP_TYPE_FIELD,
   ],
   bracelets: DEFAULT_SPEC_FIELDS,
 };

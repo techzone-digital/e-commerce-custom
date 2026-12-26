@@ -43,5 +43,27 @@ export const updateCartItemSchema = z.object({
 
 export const removeCartItemSchema = productIdParamsSchema;
 
+export const mergeCartSchema = z.object({
+  body: z
+    .object({
+      mergeId: z
+        .string({ required_error: 'Merge ID is required' })
+        .trim()
+        .min(1, 'Merge ID is required'),
+      items: z
+        .array(
+          z
+            .object({
+              productId: productIdSchema,
+              quantity: quantitySchema,
+            })
+            .strict()
+        )
+        .max(50, 'Cannot merge more than 50 items at once'),
+    })
+    .strict(),
+});
+
 export type AddCartItemInput = z.infer<typeof addCartItemSchema>['body'];
 export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>['body'];
+export type MergeCartInput = z.infer<typeof mergeCartSchema>['body'];

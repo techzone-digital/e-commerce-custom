@@ -31,8 +31,9 @@ export const CustomerHeader: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { user, isAuthenticated, isInitialized } = useAppSelector((state) => state.auth);
-  const { cart, items, isLoading: isCartLoading } = useAppSelector((state) => state.cart);
-  const cartCount = items.reduce((total, item) => total + item.quantity, 0);
+  const { cart, items, guestItems, isLoading: isCartLoading } = useAppSelector((state) => state.cart);
+  const activeCartItems = isAuthenticated ? items : guestItems;
+  const cartCount = activeCartItems.reduce((total, item) => total + item.quantity, 0);
 
   useEffect(() => {
     if (isInitialized && isAuthenticated && !cart && !isCartLoading) {

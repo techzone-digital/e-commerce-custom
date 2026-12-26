@@ -2,7 +2,11 @@ import { Request, Response } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { AppError } from '../../utils/appError.js';
 import * as cartService from './cart.service.js';
-import { AddCartItemInput, UpdateCartItemInput } from './cart.validation.js';
+import {
+  AddCartItemInput,
+  MergeCartInput,
+  UpdateCartItemInput,
+} from './cart.validation.js';
 
 const getAuthenticatedUserId = (req: Request): string => {
   if (!req.user?.id) {
@@ -98,6 +102,24 @@ export const clearCart = asyncHandler(
       success: true,
       message: 'Cart cleared.',
       data: { cart },
+    });
+  }
+);
+
+/**
+ * Merge guest cart items into authenticated user's cart
+ * Route: POST /api/v1/cart/merge
+ */
+export const mergeCart = asyncHandler(
+  async (req: Request<{}, {}, MergeCartInput>, res: Response): Promise<void> => {
+    const userId = getAuthenticatedUserId(req);
+    const { items, mergeId } = req.body;
+    const { cart, warnings } = await cartService.mergeCart(userId, items, mergeId);
+
+    res.status(200).json({
+      success: true,
+      message: 'Cart merged.',
+      data: { cart, warnings },
     });
   }
 );

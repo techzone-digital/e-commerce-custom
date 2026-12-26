@@ -21,6 +21,7 @@ export const API_ENDPOINTS = {
   },
   CART: {
     BASE: '/cart',
+    MERGE: '/cart/merge',
   },
   WISHLIST: {
     BASE: '/wishlist',

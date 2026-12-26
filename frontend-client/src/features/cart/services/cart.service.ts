@@ -3,6 +3,8 @@ import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 import {
   AddToCartPayload,
   Cart,
+  MergeCartPayload,
+  MergeCartResponseData,
   UpdateCartItemPayload,
 } from '../types/cart.types';
 
@@ -12,6 +14,12 @@ interface CartApiResponse {
   data: {
     cart: Cart;
   };
+}
+
+interface MergeCartApiResponse {
+  success: boolean;
+  message?: string;
+  data: MergeCartResponseData;
 }
 
 export const cartService = {
@@ -61,6 +69,17 @@ export const cartService = {
   async clearCart(): Promise<Cart> {
     const response = await apiClient.delete<CartApiResponse>(API_ENDPOINTS.CART.BASE);
     return response.data.data.cart;
+  },
+
+  /**
+   * Merge guest cart items into the authenticated user's cart
+   */
+  async mergeCart(payload: MergeCartPayload): Promise<MergeCartResponseData> {
+    const response = await apiClient.post<MergeCartApiResponse>(
+      API_ENDPOINTS.CART.MERGE,
+      payload
+    );
+    return response.data.data;
   },
 };
 

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { X, CheckCircle, ShieldCheck, Sparkles, ShoppingBag, Loader2 } from 'lucide-react';
 import { Product } from '../types/product.types';
 import { AvailabilityBadge } from './AvailabilityBadge';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { addToCart } from '@/features/cart/slices/cartSlice';
+import { addGuestCartItem, addToCart } from '@/features/cart/slices/cartSlice';
 
 interface QuickViewModalProps {
   product: Product | null;
@@ -17,8 +17,6 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
   product,
   onClose,
 }) => {
-  const navigate = useNavigate();
-  const location = useLocation();
   const dispatch = useAppDispatch();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
   const { isUpdating: isCartUpdating } = useAppSelector((state) => state.cart);
@@ -40,12 +38,32 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
 
   const handleAddToCart = async () => {
     if (isUnavailable || isCartUpdating) return;
+    setCartFeedback(null);
     if (!isAuthenticated) {
-      onClose();
-      navigate('/login', { state: { from: location.pathname } });
+      dispatch(
+        addGuestCartItem({
+          product: {
+            id: product.id,
+            name: product.name,
+            slug: product.slug ?? '',
+            sku: product.sku,
+            price: product.price,
+            mrp: product.mrp,
+            images: (product.images ?? []).map((url) => ({ url, publicId: '' })),
+            fulfilmentType: product.fulfilmentType,
+            stockQuantity: product.stockQuantity,
+            productionTime: product.productionTime,
+            status: product.status,
+          },
+          quantity: 1,
+        })
+      );
+      setCartFeedback({
+        type: 'success',
+        message: 'Added to your bag.',
+      });
       return;
     }
-    setCartFeedback(null);
     try {
       await dispatch(addToCart({ productId: product.id, quantity: 1 })).unwrap();
       setCartFeedback({

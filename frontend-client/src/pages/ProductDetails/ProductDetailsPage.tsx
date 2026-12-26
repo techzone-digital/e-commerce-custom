@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -17,7 +17,7 @@ import { categoryService } from '../../features/categories/services/category.ser
 import { Product } from '../../features/products/types/product.types';
 import { AvailabilityBadge } from '../../features/products/components';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { addToCart } from '@/features/cart/slices/cartSlice';
+import { addGuestCartItem, addToCart } from '@/features/cart/slices/cartSlice';
 
 const formatPrice = (price: number): string =>
   new Intl.NumberFormat('en-IN', {
@@ -28,8 +28,6 @@ const formatPrice = (price: number): string =>
 
 export const ProductDetailsPage: React.FC = () => {
   const { identifier } = useParams<{ identifier: string }>();
-  const navigate = useNavigate();
-  const location = useLocation();
   const dispatch = useAppDispatch();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
   const { isUpdating: isCartUpdating } = useAppSelector((state) => state.cart);
@@ -416,11 +414,32 @@ export const ProductDetailsPage: React.FC = () => {
 
               const handleAddToCart = async () => {
                 if (isUnavailable || isCartUpdating) return;
+                setCartFeedback(null);
                 if (!isAuthenticated) {
-                  navigate('/login', { state: { from: location.pathname } });
+                  dispatch(
+                    addGuestCartItem({
+                      product: {
+                        id: product.id,
+                        name: product.name,
+                        slug: product.slug ?? '',
+                        sku: product.sku,
+                        price: product.price,
+                        mrp: product.mrp,
+                        images: (product.images ?? []).map((url) => ({ url, publicId: '' })),
+                        fulfilmentType: product.fulfilmentType,
+                        stockQuantity: product.stockQuantity,
+                        productionTime: product.productionTime,
+                        status: product.status,
+                      },
+                      quantity: 1,
+                    })
+                  );
+                  setCartFeedback({
+                    type: 'success',
+                    message: 'Added to your bag.',
+                  });
                   return;
                 }
-                setCartFeedback(null);
                 try {
                   await dispatch(
                     addToCart({ productId: product.id, quantity: 1 })

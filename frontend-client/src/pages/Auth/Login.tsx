@@ -27,6 +27,17 @@ const inputBase =
 const inputNormal = 'border-border focus:border-primary';
 const inputError  = 'border-red-500/70 focus:border-red-500';
 
+const resolveRedirectTarget = (state: unknown): string => {
+  const from = (state as { from?: string | Location } | null)?.from;
+  if (typeof from === 'string') {
+    return from || '/';
+  }
+  if (from && typeof from === 'object' && typeof from.pathname === 'string') {
+    return `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`;
+  }
+  return '/';
+};
+
 export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
@@ -40,8 +51,7 @@ export const Login: React.FC = () => {
   // Redirect if already logged in as customer
   useEffect(() => {
     if (isInitialized && isAuthenticated) {
-      const from = (location.state as { from?: Location })?.from?.pathname || '/';
-      navigate(from, { replace: true });
+      navigate(resolveRedirectTarget(location.state), { replace: true });
     }
   }, [isInitialized, isAuthenticated, navigate, location.state]);
 
@@ -72,8 +82,7 @@ export const Login: React.FC = () => {
 
       if (loginUser.fulfilled.match(resultAction)) {
         setTimeout(() => {
-          const from = (location.state as { from?: Location })?.from?.pathname || '/';
-          navigate(from, { replace: true });
+          navigate(resolveRedirectTarget(location.state), { replace: true });
         }, 1000);
       }
     },

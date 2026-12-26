@@ -1,9 +1,10 @@
-import { Types } from 'mongoose';
+import mongoose, { ClientSession, Types } from 'mongoose';
 import { AppError } from '../../utils/appError.js';
 import { Product } from '../products/products.model.js';
 import { IProductDocument } from '../products/products.types.js';
 import { Cart } from './cart.model.js';
 import { ICartDocument } from './cart.types.js';
+import { CartMergeIdempotency } from './cartMergeIdempotency.model.js';
 
 const PRODUCT_POPULATE_FIELDS =
   'name slug sku price mrp images fulfilmentType stockQuantity productionTime status isDeleted';
@@ -92,11 +93,18 @@ const formatPopulatedCart = (cart: ICartDocument | null, userId: string) => {
   };
 };
 
-const getPopulatedCartByUserId = async (userId: string) => {
-  const cart = await Cart.findOne({ userId }).populate({
+const getPopulatedCartByUserId = async (
+  userId: string,
+  session?: ClientSession
+) => {
+  const query = Cart.findOne({ userId }).populate({
     path: 'items.productId',
     select: PRODUCT_POPULATE_FIELDS,
   });
+  if (session) {
+    query.session(session);
+  }
+  const cart = await query;
   return formatPopulatedCart(cart, userId);
 };
 
@@ -186,4 +194,140 @@ export const clearCart = async (userId: string) => {
   await cart.save();
 
   return getPopulatedCartByUserId(userId);
+};
+
+export interface MergeCartItemInput {
+  productId: string;
+  quantity: number;
+}
+
+export interface MergeCartWarning {
+  productId: string;
+  reason: string;
+}
+
+export interface MergeCartResult {
+  cart: ReturnType<typeof formatPopulatedCart>;
+  warnings: MergeCartWarning[];
+}
+
+export const mergeCart = async (
+  userId: string,
+  items: MergeCartItemInput[],
+  mergeId: string
+): Promise<MergeCartResult> => {
+  const userObjectId = new Types.ObjectId(userId);
+  const session = await mongoose.startSession();
+  let result: MergeCartResult | null = null;
+
+  try {
+    await session.withTransaction(async () => {
+      const [idempotencyRecord] = await CartMergeIdempotency.create(
+        [
+          {
+            userId: userObjectId,
+            mergeId,
+            status: 'processing',
+          },
+        ],
+        { session }
+      );
+
+      // Deduplicate guest payload by productId
+      const aggregated = new Map<string, number>();
+      for (const item of items) {
+        const prev = aggregated.get(item.productId) ?? 0;
+        aggregated.set(item.productId, prev + item.quantity);
+      }
+
+      let cart = await Cart.findOne({ userId: userObjectId }).session(session);
+      const warnings: MergeCartWarning[] = [];
+      let hasChanges = false;
+
+      for (const [productId, guestQuantity] of aggregated.entries()) {
+        const existingItem = cart?.items.find(
+          (item) => item.productId.toString() === productId
+        );
+        const combinedQuantity = existingItem
+          ? existingItem.quantity + guestQuantity
+          : guestQuantity;
+
+        try {
+          await validateProductForCart(productId, combinedQuantity);
+        } catch (err) {
+          const reason =
+            err instanceof AppError
+              ? err.message
+              : 'Product cannot be added to cart.';
+          warnings.push({ productId, reason });
+          continue;
+        }
+
+        if (!cart) {
+          cart = new Cart({
+            userId: userObjectId,
+            items: [
+              {
+                productId: new Types.ObjectId(productId),
+                quantity: combinedQuantity,
+              },
+            ],
+          });
+          hasChanges = true;
+        } else if (existingItem) {
+          existingItem.quantity = combinedQuantity;
+          hasChanges = true;
+        } else {
+          cart.items.push({
+            productId: new Types.ObjectId(productId),
+            quantity: combinedQuantity,
+          });
+          hasChanges = true;
+        }
+      }
+
+      if (cart && hasChanges) {
+        await cart.save({ session });
+      }
+
+      const populatedCart = await getPopulatedCartByUserId(userId, session);
+      const plainResult: MergeCartResult = JSON.parse(
+        JSON.stringify({ cart: populatedCart, warnings })
+      );
+
+      idempotencyRecord.status = 'completed';
+      idempotencyRecord.result = plainResult as unknown as {
+        cart: Record<string, unknown>;
+        warnings: MergeCartWarning[];
+      };
+      await idempotencyRecord.save({ session });
+
+      result = plainResult;
+    });
+
+    if (!result) {
+      throw new AppError('Cart merge failed to produce a result.', 500);
+    }
+
+    return result;
+  } catch (err) {
+    if ((err as { code?: number })?.code === 11000) {
+      const existing = await CartMergeIdempotency.findOne({
+        userId: userObjectId,
+        mergeId,
+      }).lean();
+
+      if (existing?.status === 'completed' && existing.result) {
+        return existing.result as unknown as MergeCartResult;
+      }
+
+      throw new AppError(
+        'Cart merge is already in progress. Please retry shortly.',
+        409
+      );
+    }
+    throw err;
+  } finally {
+    await session.endSession();
+  }
 };

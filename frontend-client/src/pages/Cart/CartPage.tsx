@@ -6,6 +6,10 @@ import {
   fetchCart,
   updateCartItem,
   removeCartItem,
+  clearCart,
+  updateGuestCartItem,
+  removeGuestCartItem,
+  clearGuestCart,
   clearCartError,
 } from '@/features/cart/slices/cartSlice';
 
@@ -19,7 +23,9 @@ const formatINR = (amount: number): string =>
 export const CartPage: React.FC = () => {
   const dispatch = useAppDispatch();
   const { isAuthenticated, isInitialized } = useAppSelector((state) => state.auth);
-  const { items, isLoading, isUpdating, error } = useAppSelector((state) => state.cart);
+  const { items, guestItems, isLoading, isUpdating, error } = useAppSelector((state) => state.cart);
+
+  const activeItems = isAuthenticated ? items : guestItems;
 
   useEffect(() => {
     if (isInitialized && isAuthenticated) {
@@ -28,31 +34,48 @@ export const CartPage: React.FC = () => {
   }, [dispatch, isInitialized, isAuthenticated]);
 
   const totalCount = useMemo(
-    () => items.reduce((sum, item) => sum + item.quantity, 0),
-    [items]
+    () => activeItems.reduce((sum, item) => sum + item.quantity, 0),
+    [activeItems]
   );
 
   const { subtotal, savings, total } = useMemo(() => {
-    const sub = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-    const sav = items.reduce((sum, item) => {
+    const sub = activeItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    const sav = activeItems.reduce((sum, item) => {
       if (item.product.mrp && item.product.mrp > item.product.price) {
         return sum + (item.product.mrp - item.product.price) * item.quantity;
       }
       return sum;
     }, 0);
     return { subtotal: sub, savings: sav, total: sub };
-  }, [items]);
+  }, [activeItems]);
 
   const handleQuantityChange = (productId: string, currentQuantity: number, delta: number) => {
     if (isUpdating) return;
     const nextQuantity = Math.max(1, currentQuantity + delta);
     if (nextQuantity === currentQuantity) return;
-    dispatch(updateCartItem({ productId, quantity: nextQuantity }));
+    if (isAuthenticated) {
+      dispatch(updateCartItem({ productId, quantity: nextQuantity }));
+    } else {
+      dispatch(updateGuestCartItem({ productId, quantity: nextQuantity }));
+    }
   };
 
   const handleRemove = (productId: string) => {
     if (isUpdating) return;
-    dispatch(removeCartItem(productId));
+    if (isAuthenticated) {
+      dispatch(removeCartItem(productId));
+    } else {
+      dispatch(removeGuestCartItem(productId));
+    }
+  };
+
+  const handleClearCart = () => {
+    if (isUpdating) return;
+    if (isAuthenticated) {
+      dispatch(clearCart());
+    } else {
+      dispatch(clearGuestCart());
+    }
   };
 
   if (!isInitialized || (isAuthenticated && isLoading && items.length === 0)) {
@@ -66,33 +89,7 @@ export const CartPage: React.FC = () => {
     );
   }
 
-  if (!isAuthenticated) {
-    return (
-      <section className="min-h-[65vh] flex items-center justify-center px-4 py-16 sm:py-24 bg-background transition-colors duration-200">
-        <div className="max-w-md w-full text-center">
-          <div className="w-16 h-16 mx-auto mb-6 rounded-full border border-border bg-surface flex items-center justify-center text-primary">
-            <ShoppingBag className="w-7 h-7" strokeWidth={1.5} />
-          </div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-text-main font-light mb-3">
-            Sign In to View Your Bag
-          </h1>
-          <p className="text-sm text-text-secondary font-sans leading-relaxed mb-8">
-            Sign in to access your saved jewellery pieces and continue to checkout.
-          </p>
-          <Link
-            to="/login"
-            state={{ from: '/cart' }}
-            className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-sm bg-primary text-white text-xs uppercase tracking-[0.2em] font-sans font-medium hover:bg-primary/90 transition-colors"
-          >
-            <span>Sign In</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
-    );
-  }
-
-  if (items.length === 0) {
+  if (activeItems.length === 0) {
     return (
       <section className="min-h-[65vh] flex items-center justify-center px-4 py-16 sm:py-24 bg-background transition-colors duration-200">
         <div className="max-w-md w-full text-center">
@@ -133,13 +130,23 @@ export const CartPage: React.FC = () => {
               </span>
             </h1>
           </div>
-          <Link
-            to="/shop"
-            className="text-xs uppercase tracking-[0.18em] text-text-secondary hover:text-primary transition-colors font-sans inline-flex items-center gap-1.5"
-          >
-            <span>Continue Shopping</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={handleClearCart}
+              disabled={isUpdating}
+              className="text-xs uppercase tracking-[0.18em] text-text-secondary hover:text-red-600 disabled:opacity-40 transition-colors font-sans"
+            >
+              Clear Bag
+            </button>
+            <Link
+              to="/shop"
+              className="text-xs uppercase tracking-[0.18em] text-text-secondary hover:text-primary transition-colors font-sans inline-flex items-center gap-1.5"
+            >
+              <span>Continue Shopping</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
         {error && (
@@ -162,7 +169,7 @@ export const CartPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Cart Items */}
           <div className="lg:col-span-8 space-y-4">
-            {items.map((item) => {
+            {activeItems.map((item) => {
               const { product } = item;
               const itemSubtotal = product.price * item.quantity;
               const imageUrl = product.images[0]?.url || '';

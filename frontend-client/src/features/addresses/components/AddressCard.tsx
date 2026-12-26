@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { CheckCircle2, Pencil, Star, Trash2 } from 'lucide-react';
 import { Address } from '../types/address.types';
 
 export interface AddressCardProps {
@@ -44,26 +44,26 @@ export const AddressCard: React.FC<AddressCardProps> = ({
             }
           : undefined
       }
-      className={`bg-surface border rounded-sm p-5 transition-colors flex flex-col justify-between gap-4 ${
+      className={`bg-surface border rounded-md p-6 transition-all flex flex-col justify-between gap-5 shadow-[0_2px_10px_rgba(23,23,21,0.03)] ${
         selectable ? 'cursor-pointer' : ''
       } ${
-        isSelected
-          ? 'border-primary ring-1 ring-primary'
-          : 'border-border hover:border-primary/50'
+        isSelected || address.isDefault
+          ? 'border-primary ring-1 ring-primary/25'
+          : 'border-border hover:border-primary/60'
       }`}
     >
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-serif text-lg text-text-main font-medium">
-              {address.fullName}
-            </h3>
+          <div className="flex items-center gap-2.5 flex-wrap">
             {address.isDefault && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] uppercase tracking-wider font-sans font-medium bg-primary/10 text-primary border border-primary/30 rounded-sm">
-                <CheckCircle2 className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em] font-sans font-semibold bg-primary/15 text-primary border border-primary/40 rounded-sm">
+                <CheckCircle2 className="w-3 h-3 text-primary" />
                 Default
               </span>
             )}
+            <h3 className="font-serif text-lg text-text-main font-medium">
+              {address.fullName}
+            </h3>
           </div>
 
           {selectable && isSelected && (
@@ -93,7 +93,7 @@ export const AddressCard: React.FC<AddressCardProps> = ({
       </div>
 
       <div
-        className="flex items-center flex-wrap gap-3 pt-3 border-t border-border"
+        className="flex items-center flex-wrap gap-4 pt-3.5 border-t border-border"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -101,7 +101,7 @@ export const AddressCard: React.FC<AddressCardProps> = ({
           onClick={() => onEdit(address)}
           disabled={isSubmitting}
           aria-label={`Edit address for ${address.fullName}`}
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider font-sans text-text-secondary hover:text-primary transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.12em] font-sans font-medium text-text-secondary hover:text-text-main transition-colors disabled:opacity-50"
         >
           <Pencil className="w-3.5 h-3.5" />
           Edit
@@ -112,7 +112,7 @@ export const AddressCard: React.FC<AddressCardProps> = ({
           onClick={() => onDelete(address)}
           disabled={isSubmitting}
           aria-label={`Delete address for ${address.fullName}`}
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider font-sans text-text-secondary hover:text-red-600 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.12em] font-sans font-medium text-text-secondary hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
         >
           <Trash2 className="w-3.5 h-3.5" />
           Delete
@@ -124,10 +124,10 @@ export const AddressCard: React.FC<AddressCardProps> = ({
             onClick={() => onSetDefault(address)}
             disabled={isSubmitting}
             aria-label={`Set address for ${address.fullName} as default`}
-            className="ml-auto inline-flex items-center gap-1.5 text-xs uppercase tracking-wider font-sans text-primary hover:text-primary/80 transition-colors disabled:opacity-50"
+            className="ml-auto inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.12em] font-sans font-medium text-primary hover:text-primary-hover transition-colors disabled:opacity-50"
           >
-            <MapPin className="w-3.5 h-3.5" />
-            Set Default
+            <Star className="w-3.5 h-3.5" />
+            Set as Default
           </button>
         )}
       </div>

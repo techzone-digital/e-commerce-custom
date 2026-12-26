@@ -66,7 +66,7 @@ export const AddressForm: React.FC<AddressFormProps> = ({
 
   const renderError = (field: keyof CreateAddressPayload) =>
     formik.touched[field] && formik.errors[field] ? (
-      <p className="mt-1 text-xs text-red-600 font-sans">
+      <p className="mt-1 text-xs text-red-600 dark:text-red-400 font-sans">
         {String(formik.errors[field])}
       </p>
     ) : null;
